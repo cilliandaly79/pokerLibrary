@@ -12,8 +12,8 @@
 <style>
 :root{color-scheme:dark;--bg:#0f1012;--panel:#17181b;--panel2:#1d1f23;--line:#2a2c31;--ink:#f3f1ec;--dim:#9c998f;--acc:#ff6a00;--acc2:#ff9a4d;--ok:#38a865;--bad:#e8151b;
   --raise:#ff6a00;--allin:#e8151b;--call:#38a865;--fold:#2a2c31;--na:#0c0c0d}
-:root[data-theme=light]{color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b;--fold:#74777e;--na:#f5f3ef}
-@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b;--fold:#74777e;--na:#f5f3ef}}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b;--fold:#74777e;--na:#d6d2c9}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b;--fold:#74777e;--na:#d6d2c9}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html{scroll-behavior:smooth;scroll-padding-top:76px}
@@ -88,6 +88,9 @@ h3{font-size:22px;line-height:1.2;margin:32px 0 12px}
 footer{padding:26px 0 34px;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 footer a{color:inherit}
+.board{display:flex;gap:6px}
+.pc{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:38px;height:50px;background:#fff;border-radius:6px;font:800 17px/1 Barlow,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.pc b{font-weight:800}
 @media(max-width:560px){.charts{grid-template-columns:1fr}.cell em{font-size:8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -186,13 +189,21 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(m){return{'&':'&amp
 function hand(r,c){return r===c?R[r]+R[r]:c>r?R[r]+R[c]+'s':R[c]+R[r]+'o'}
 function combos(h){return h.length===2?6:h[2]==='s'?4:12}
 function top(o){return Object.keys(o).reduce(function(x,y){return o[x]>=o[y]?x:y})}
-function lab(c,a){return c.alab&&c.alab[a]?c.alab[a]:LAB[a]}
-function acts(c){return ORD.filter(function(a){return Object.keys(c.cells).some(function(h){return c.cells[h][a]})})}
+var PL={b110:'Bet 110%',b75:'Bet 75%',b66:'Bet 66%',b50:'Bet 50%',b33:'Bet 33%',b30:'Bet 30%',b25:'Bet 25%',raisebig:'Raise big',raise:'Raise',allin:'All-in',call:'Call',check:'Check',fold:'Fold'};
+var SUIT={s:['\u2660','#1b1b1b'],h:['\u2665','#d8202a'],d:['\u2666','#2f6fe0'],c:['\u2663','#2f9a5a']};
+function isPF(c){return !!c.keys}
+function lab(c,a){if(c.alab&&c.alab[a])return c.alab[a];return isPF(c)?(PL[a]||(/^b\d+$/.test(a)?'Bet '+a.slice(1)+'%':a)):LAB[a]}
+function colOf(c,a){return c.col&&c.col[a]?c.col[a]:COL[a]}
+function ordOf(c){return isPF(c)?c.keys:ORD}
+function acts(c){return ordOf(c).filter(function(a){return Object.keys(c.cells).some(function(h){return c.cells[h][a]})})}
+function wOf(c,h){return isPF(c)?(c.w&&c.w[h]!=null?c.w[h]:0):1}
 function gridHTML(c,sel){
   var b=c.base&&byId[c.base],s='';
   for(var r=0;r<13;r++)for(var k=0;k<13;k++){
-    var h=hand(r,k),v=c.cells[h],parts='';
-    ORD.concat('na').forEach(function(a){if(v[a])parts+='<span style="width:'+v[a]+'%;background:'+COL[a]+'"></span>'});
+    var h=hand(r,k),v=c.cells[h],parts='',w=wOf(c,h);
+    ordOf(c).forEach(function(a){if(v[a])parts+='<span style="width:'+(v[a]*w)+'%;background:'+colOf(c,a)+'"></span>'});
+    if(isPF(c)){if(w<1)parts+='<span style="width:'+(100-100*w*(v.na?0:1))+'%;background:var(--na)"></span>'}
+    else if(v.na)parts+='<span style="width:'+v.na+'%;background:var(--na)"></span>';
     var chg=b&&b.cells[h]&&top(b.cells[h])!==top(v);
     s+='<button type="button" class="cell'+(sel===h?' sel':'')+(chg?' chg':'')+'" data-h="'+h+'" aria-label="'+h+'">'+parts+'<em>'+h+'</em></button>';
   }
@@ -200,14 +211,15 @@ function gridHTML(c,sel){
 }
 function legendHTML(c){
   var tot={},all=0;
-  Object.keys(c.cells).forEach(function(h){var v=c.cells[h];if(v.na>=100)return;all+=combos(h)*(1-(v.na||0)/100);for(var a in v)if(a!=='na')tot[a]=(tot[a]||0)+combos(h)*v[a]/100});
-  return acts(c).map(function(a){return '<span><i style="background:'+COL[a]+'"></i>'+esc(lab(c,a))+' '+(100*tot[a]/all).toFixed(1)+'%</span>'}).join('')+(c.base?'<span>Dashed outline = changed from the standard chart</span>':'');
+  Object.keys(c.cells).forEach(function(h){var v=c.cells[h];if(v.na>=100)return;var cw=combos(h)*(isPF(c)?wOf(c,h):(1-(v.na||0)/100));all+=cw;for(var a in v)if(a!=='na')tot[a]=(tot[a]||0)+cw*v[a]/(isPF(c)?100:(100-(v.na||0)))});
+  return acts(c).map(function(a){return '<span><i style="background:'+colOf(c,a)+'"></i>'+esc(lab(c,a))+' '+(100*tot[a]/all).toFixed(1)+'%</span>'}).join('')+(c.base?'<span>Dashed outline = changed from the standard chart</span>':'')+(isPF(c)?'<span>Empty part of a cell = combos not in this range</span>':'');
 }
-function info(c,h){var v=c.cells[h];return h+': '+(v.na?'not in this spot':ORD.filter(function(a){return v[a]}).map(function(a){return lab(c,a)+' '+v[a]+'%'}).join(', '))}
+function info(c,h){var v=c.cells[h];if(v.na>=100)return h+': not in this range';return h+': '+ordOf(c).filter(function(a){return v[a]}).map(function(a){return lab(c,a)+' '+v[a]+'%'}).join(', ')+(isPF(c)&&wOf(c,h)<1?' ('+Math.round(wOf(c,h)*100)+'% of combos in range)':'')}
+function boardHTML(b){return '<div class="board">'+b.split(' ').map(function(x){var s=SUIT[x[1]];return '<span class="pc" style="color:'+s[1]+'"><b>'+(x[0]==='T'?'10':x[0])+'</b>'+s[0]+'</span>'}).join('')+'</div>'}
 document.querySelectorAll('.charts').forEach(function(box){
   box.innerHTML=box.dataset.ids.split(',').map(function(id){
     var c=byId[id];if(!c)return '';
-    return '<article class="chart" data-c="'+c.id+'"><h4>'+esc(c.title)+'</h4><p class="sit">'+esc(c.prompt)+'</p><div class="grid">'+gridHTML(c)+'</div><div class="legend">'+legendHTML(c)+'</div><div class="info" aria-live="polite">Tap a hand for exact frequencies.</div><p class="note">'+esc(c.note)+'</p><div class="acts">'+(c.nodrill?'':'<a class="btn main" href="preflop.html#only-'+c.id+'">Drill this spot</a>')+'<a class="btn" href="preflop.html#chart-'+c.id+'">Open in chart library</a></div></article>';
+    return '<article class="chart" data-c="'+c.id+'">'+(c.board?boardHTML(c.board):'')+'<h4>'+esc(c.title)+'</h4><p class="sit">'+esc(c.prompt)+'</p><div class="grid">'+gridHTML(c)+'</div><div class="legend">'+legendHTML(c)+'</div><div class="info" aria-live="polite">Tap a hand for exact frequencies.</div>'+(c.note?'<p class="note">'+esc(c.note)+'</p>':'')+''+'<div class="acts">'+(isPF(c)?'<a class="btn main" href="postflop.html#only-'+c.id+'">Drill this spot</a>':(c.nodrill?'':'<a class="btn main" href="preflop.html#only-'+c.id+'">Drill this spot</a>')+'<a class="btn" href="preflop.html#chart-'+c.id+'">Open in chart library</a>')+'</div></article>';
   }).join('');
   box.addEventListener('click',function(e){
     var b=e.target.closest('.cell');if(!b)return;
