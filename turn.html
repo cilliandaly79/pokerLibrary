@@ -55,6 +55,12 @@ h3{font-size:22px;line-height:1.2;margin:32px 0 12px}
 .cell{position:relative;aspect-ratio:1.2;display:flex;background:var(--fold);border:0;padding:0;cursor:pointer;min-height:0}
 .cell span{height:100%}
 .cell em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 clamp(8px,0.85vw,11px) Barlow,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+.legend .lg{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:999px;padding:2px 9px 2px 7px;cursor:pointer}
+.legend .lg:hover{border-color:var(--line)}
+.legend .lg[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.legend .lgall{border-color:var(--line)}
+.legend .lgtip{flex-basis:100%;font-size:12.5px}
+.cell.dim em{opacity:.35}
 .cell.sel{outline:2px solid #fff;outline-offset:-2px;z-index:2}
 :root[data-theme=light] .cell.sel{outline-color:#000}
 .cell.chg::after{content:"";position:absolute;inset:1px;border:2px dashed #fff;pointer-events:none}
@@ -216,22 +222,27 @@ function colOf(c,a){return c.col&&c.col[a]?c.col[a]:COL[a]}
 function ordOf(c){return isPF(c)?c.keys:ORD}
 function acts(c){return ordOf(c).filter(function(a){return Object.keys(c.cells).some(function(h){return c.cells[h][a]})})}
 function wOf(c,h){return isPF(c)?(c.w&&c.w[h]!=null?c.w[h]:0):1}
-function gridHTML(c,sel){
+function gridHTML(c,sel,f){
   var b=c.base&&byId[c.base],s='';
   for(var r=0;r<13;r++)for(var k=0;k<13;k++){
     var h=hand(r,k),v=c.cells[h],parts='',w=wOf(c,h);
+    if(f){var fv=v[f]||0,inr=isPF(c)?(v.na?0:100*w):100-(v.na||0);
+      if(fv)parts+='<span style="width:'+(isPF(c)?fv*w:fv)+'%;background:'+colOf(c,f)+'"></span>';
+      var rest=inr-(isPF(c)?fv*w:fv);if(rest>0.01)parts+='<span style="width:'+rest+'%;background:var(--fold);opacity:.55"></span>';
+      if(100-inr>0.01)parts+='<span style="width:'+(100-inr)+'%;background:var(--na)"></span>';
+    }else{
     ordOf(c).forEach(function(a){if(v[a])parts+='<span style="width:'+(v[a]*w)+'%;background:'+colOf(c,a)+'"></span>'});
     if(isPF(c)){if(w<1)parts+='<span style="width:'+(100-100*w*(v.na?0:1))+'%;background:var(--na)"></span>'}
-    else if(v.na)parts+='<span style="width:'+v.na+'%;background:var(--na)"></span>';
+    else if(v.na)parts+='<span style="width:'+v.na+'%;background:var(--na)"></span>';}
     var chg=b&&b.cells[h]&&top(b.cells[h])!==top(v);
-    s+='<button type="button" class="cell'+(sel===h?' sel':'')+(chg?' chg':'')+'" data-h="'+h+'" aria-label="'+h+'">'+parts+'<em>'+h+'</em></button>';
+    s+='<button type="button" class="cell'+(sel===h?' sel':'')+(chg&&!f?' chg':'')+(f&&!v[f]?' dim':'')+'" data-h="'+h+'" aria-label="'+h+'">'+parts+'<em>'+h+'</em></button>';
   }
   return s;
 }
-function legendHTML(c){
+function legendHTML(c,f){
   var tot={},all=0;
   Object.keys(c.cells).forEach(function(h){var v=c.cells[h];if(v.na>=100)return;var cw=combos(h)*(isPF(c)?wOf(c,h):(1-(v.na||0)/100));all+=cw;for(var a in v)if(a!=='na')tot[a]=(tot[a]||0)+cw*v[a]/(isPF(c)?100:(100-(v.na||0)))});
-  return acts(c).map(function(a){return '<span><i style="background:'+colOf(c,a)+'"></i>'+esc(lab(c,a))+' '+(100*tot[a]/all).toFixed(1)+'%</span>'}).join('')+(c.base?'<span>Dashed outline = changed from the standard chart</span>':'')+(isPF(c)?'<span>Empty part of a cell = combos not in this range</span>':'');
+  return (f?'<button type="button" class="lg lgall" data-a="">All actions</button>':'')+acts(c).map(function(a){return '<button type="button" class="lg" data-a="'+a+'" aria-pressed="'+(f===a)+'"><i style="background:'+colOf(c,a)+'"></i>'+esc(lab(c,a))+' '+(100*tot[a]/all).toFixed(1)+'%</button>'}).join('')+'<span class="lgtip">'+(f?'Showing only hands that '+esc(lab(c,f).toLowerCase())+'. The coloured part of each cell is how often. Tap it again or All actions to see everything.':'Tap an action to show only the hands that take it.')+'</span>'+(c.base&&!f?'<span>Dashed outline = changed from the standard chart</span>':'')+(isPF(c)?'<span>Empty part of a cell = combos not in this range</span>':'');
 }
 function info(c,h){var v=c.cells[h];if(v.na>=100)return h+': not in this range';return h+': '+ordOf(c).filter(function(a){return v[a]}).map(function(a){return lab(c,a)+' '+v[a]+'%'}).join(', ')+(isPF(c)&&wOf(c,h)<1?' ('+Math.round(wOf(c,h)*100)+'% of combos in range)':'')}
 function boardHTML(b){return '<div class="board">'+b.split(' ').map(function(x){var s=SUIT[x[1]];return '<span class="pc" style="color:'+s[1]+'"><b>'+(x[0]==='T'?'10':x[0])+'</b>'+s[0]+'</span>'}).join('')+'</div>'}
@@ -241,6 +252,9 @@ document.querySelectorAll('.charts').forEach(function(box){
     return '<article class="chart" data-c="'+c.id+'">'+(c.board?boardHTML(c.board):'')+'<h4>'+esc(c.title)+'</h4><p class="sit">'+esc(c.prompt)+'</p><div class="grid">'+gridHTML(c)+'</div><div class="legend">'+legendHTML(c)+'</div><div class="info" aria-live="polite">Tap a hand for exact frequencies.</div>'+(c.note?'<p class="note">'+esc(c.note)+'</p>':'')+''+'<div class="acts">'+(isPF(c)?'<a class="btn main" href="postflop.html#only-'+c.id+'">Drill this spot</a>':(c.nodrill?'':'<a class="btn main" href="preflop.html#only-'+c.id+'">Drill this spot</a>')+'<a class="btn" href="preflop.html#chart-'+c.id+'">Open in chart library</a>')+'</div></article>';
   }).join('');
   box.addEventListener('click',function(e){
+    var lg=e.target.closest('.lg');
+    if(lg){var cd=lg.closest('.chart'),cc=byId[cd.dataset.c],a=lg.dataset.a;if(a&&cd.dataset.f===a)a='';cd.dataset.f=a;
+      cd.querySelector('.grid').innerHTML=gridHTML(cc,null,a);cd.querySelector('.legend').innerHTML=legendHTML(cc,a);cd.querySelector('.info').textContent='Tap a hand for exact frequencies.';return}
     var b=e.target.closest('.cell');if(!b)return;
     var card=b.closest('.chart'),c=byId[card.dataset.c];
     card.querySelectorAll('.cell.sel').forEach(function(x){x.classList.remove('sel')});b.classList.add('sel');

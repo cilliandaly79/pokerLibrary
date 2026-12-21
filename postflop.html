@@ -68,6 +68,12 @@ kbd{font:600 13px Barlow,sans-serif;opacity:.6}
 .cell{position:relative;aspect-ratio:1.2;display:flex;background:var(--na);border:0;padding:0;cursor:pointer;min-height:0;border-radius:0}
 .cell span{height:100%}
 .cell em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 clamp(8px,.85vw,11px) Barlow,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+.legend .lg{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:999px;padding:2px 9px 2px 7px;cursor:pointer}
+.legend .lg:hover{border-color:var(--line)}
+.legend .lg[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:600}
+.legend .lgall{border-color:var(--line)}
+.legend .lgtip{flex-basis:100%;font-size:12.5px}
+.cell.dim em{opacity:.35}
 .cell.sel{outline:2px solid #fff;outline-offset:-2px;z-index:2}
 :root[data-theme=light] .cell.sel{outline-color:#000}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--dim);margin-top:8px}
@@ -172,16 +178,17 @@ S.f.seen=S.f.seen||[];
 groups.forEach(function(g){if(S.f.seen.indexOf(g)<0){S.f.seen.push(g);if(S.f.group.indexOf(g)<0)S.f.group.push(g)}});
 
 /* grid */
-function cellHTML(c,h,sel){
+function cellHTML(c,h,sel,f){
   var v=c.cells[h],w=wOf(c,h),p='';
-  if(!v.na){c.keys.forEach(function(a){if(v[a])p+='<span style="width:'+(v[a]*w)+'%;background:'+colOf(c,a)+'"></span>'})}
-  return '<button type="button" class="cell'+(sel===h?' sel':'')+'" data-h="'+h+'" aria-label="'+h+'">'+p+'<em>'+h+'</em></button>';
+  if(!v.na){if(f){var fv=v[f]||0;if(fv)p+='<span style="width:'+(fv*w)+'%;background:'+colOf(c,f)+'"></span>';if(100-fv>0.01&&w>0)p+='<span style="width:'+((100-fv)*w)+'%;background:var(--fold);opacity:.55"></span>'}
+    else c.keys.forEach(function(a){if(v[a])p+='<span style="width:'+(v[a]*w)+'%;background:'+colOf(c,a)+'"></span>'})}
+  return '<button type="button" class="cell'+(sel===h?' sel':'')+(f&&!v[f]?' dim':'')+'" data-h="'+h+'" aria-label="'+h+'">'+p+'<em>'+h+'</em></button>';
 }
-function gridHTML(c,sel){var s='';for(var r=0;r<13;r++)for(var k=0;k<13;k++)s+=cellHTML(c,hand(r,k),sel);return s}
-function legendHTML(c){
+function gridHTML(c,sel,f){var s='';for(var r=0;r<13;r++)for(var k=0;k<13;k++)s+=cellHTML(c,hand(r,k),sel,f);return s}
+function legendHTML(c,f){
   var tot={},all=0;
   Object.keys(c.cells).forEach(function(h){var v=c.cells[h];if(v.na)return;var cw=combos(h)*wOf(c,h);all+=cw;for(var a in v)tot[a]=(tot[a]||0)+cw*v[a]/100});
-  return acts(c).map(function(a){return '<span><i style="background:'+colOf(c,a)+'"></i>'+esc(lab(c,a))+' '+(100*(tot[a]||0)/all).toFixed(1)+'%</span>'}).join('')+'<span>Empty part of a cell = combos not in this range</span>';
+  return (f?'<button type="button" class="lg lgall" data-a="">All actions</button>':'')+acts(c).map(function(a){return '<button type="button" class="lg" data-a="'+a+'" aria-pressed="'+(f===a)+'"><i style="background:'+colOf(c,a)+'"></i>'+esc(lab(c,a))+' '+(100*(tot[a]||0)/all).toFixed(1)+'%</button>'}).join('')+'<span>Empty part of a cell = combos not in this range</span><span class="lgtip">'+(f?'Showing only hands that '+esc(lab(c,f).toLowerCase())+'. The coloured part of each cell is how often. Tap it again or All actions to see everything.':'Tap an action to show only the hands that take it.')+'</span>';
 }
 function infoText(c,h){var v=c.cells[h];if(v.na)return h+': not in this range';var w=wOf(c,h);return h+': '+c.keys.filter(function(a){return v[a]}).map(function(a){return lab(c,a)+' '+v[a]+'%'}).join(', ')+(w<1?' ('+Math.round(w*100)+'% of combos in range)':'')}
 function cardHTML(x){return '<div class="card '+x[1]+'"><b>'+(x[0]==='T'?'10':x[0])+'</b><i>'+SUITS[x[1]]+'</i></div>'}
@@ -249,7 +256,7 @@ function answer(a){
   var hn=cur.cards.map(function(x){return (x[0]==='T'?'10':x[0])+SUITS[x[1]]}).join('');
   $('verdict').className='verdict '+cls;$('verdict').textContent=hn+' ('+h+'): '+txt;
   $('freq').innerHTML=BTNORD.filter(function(k){return v[k]}).map(function(k){return '<span style="width:'+v[k]+'%;background:'+colOf(c,k)+';'+(k==='fold'?'color:var(--ink)':'')+'">'+(v[k]>=12?esc(lab(c,k))+' ':'')+v[k]+'%</span>'}).join('');
-  $('tgrid').innerHTML=gridHTML(c,h);$('tleg').innerHTML=legendHTML(c);$('tinfo').textContent=infoText(c,h);
+  $('tgrid').innerHTML=gridHTML(c,h);$('tleg').dataset.f='';$('tleg').innerHTML=legendHTML(c);$('tinfo').textContent=infoText(c,h);
   $('res').classList.add('on');stats();$('next').focus({preventScroll:true});
 }
 function stats(){
@@ -275,11 +282,18 @@ function libList(sel){
     html+='<button type="button" data-id="'+c.id+'" class="'+(c.id===sel?'on':'')+'">'+esc(c.title)+'</button>'});
   $('liblist').innerHTML=html;
 }
+var curLib=null;
 function showChart(id){
-  var c=byId[id]||CH[0];libList(c.id);
+  var c=byId[id]||CH[0];curLib=c;libList(c.id);
   $('libview').innerHTML='<div class="mini">'+boardCards(c).map(function(x){return cardHTML([x[0],x[1]])}).join('')+'</div><div class="libhead"><h2>'+esc(c.title)+'</h2><a class="btn" href="#only-'+c.id+'" style="background:var(--acc);border-color:var(--acc);color:#111">Drill this spot</a></div><p class="small">'+esc(c.prompt)+'</p><div class="grid" id="lgrid">'+gridHTML(c)+'</div><div class="legend">'+legendHTML(c)+'</div><div class="info" id="linfo" aria-live="polite">Tap a hand for exact frequencies.</div>';
   $('lgrid').onclick=function(e){var b=e.target.closest('.cell');if(!b)return;$('lgrid').querySelectorAll('.sel').forEach(function(x){x.classList.remove('sel')});b.classList.add('sel');$('linfo').textContent=infoText(c,b.dataset.h)};
 }
+function legFilter(leg,grid,info,c,sel,e){
+  var b=e.target.closest('.lg');if(!b||!c)return;var a=b.dataset.a;if(a&&leg.dataset.f===a)a='';leg.dataset.f=a;
+  grid.innerHTML=gridHTML(c,sel,a);leg.innerHTML=legendHTML(c,a);if(info)info.textContent=sel?infoText(c,sel):'Tap a hand for exact frequencies.';
+}
+$('tleg').addEventListener('click',function(e){if(cur)legFilter($('tleg'),$('tgrid'),$('tinfo'),cur.c,cur.h,e)});
+$('libview').addEventListener('click',function(e){var lg=e.target.closest('.legend');if(lg&&curLib)legFilter(lg,$('lgrid'),$('linfo'),curLib,null,e)});
 $('liblist').addEventListener('click',function(e){var b=e.target.closest('button');if(b)location.hash='#chart-'+b.dataset.id});
 $('tgrid').addEventListener('click',function(e){var b=e.target.closest('.cell');if(b&&cur)$('tinfo').textContent=infoText(cur.c,b.dataset.h)});
 
