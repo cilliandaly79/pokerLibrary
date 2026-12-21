@@ -227,7 +227,7 @@ function info(c,h){var v=c.cells[h];return h+': '+(v.na?'not in this spot':ORD.f
 document.querySelectorAll('.charts').forEach(function(box){
   box.innerHTML=box.dataset.ids.split(',').map(function(id){
     var c=byId[id];if(!c)return '';
-    return '<article class="chart" data-c="'+c.id+'"><h4>'+esc(c.title)+'</h4><p class="sit">'+esc(c.prompt)+'</p><div class="grid">'+gridHTML(c)+'</div><div class="legend">'+legendHTML(c)+'</div><div class="info" aria-live="polite">Tap a hand for exact frequencies.</div><p class="note">'+esc(c.note)+'</p><div class="acts"><a class="btn main" href="preflop.html#only-'+c.id+'">Drill this spot</a><a class="btn" href="preflop.html#chart-'+c.id+'">Open in chart library</a></div></article>';
+    return '<article class="chart" data-c="'+c.id+'"><h4>'+esc(c.title)+'</h4><p class="sit">'+esc(c.prompt)+'</p><div class="grid">'+gridHTML(c)+'</div><div class="legend">'+legendHTML(c)+'</div><div class="info" aria-live="polite">Tap a hand for exact frequencies.</div><p class="note">'+esc(c.note)+'</p><div class="acts">'+(c.nodrill?'':'<a class="btn main" href="preflop.html#only-'+c.id+'">Drill this spot</a>')+'<a class="btn" href="preflop.html#chart-'+c.id+'">Open in chart library</a></div></article>';
   }).join('');
   box.addEventListener('click',function(e){
     var b=e.target.closest('.cell');if(!b)return;
