@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Preflop range trainer</title>
 <meta name="claude:search" content="A preflop poker range trainer and chart library built from a preflop fundamentals course. Drill open-raise, short-stack shove and blind-versus-blind spots at 100, 40 and 15 big blinds on an 8-max oval poker table with seats, chips and a dealer button, filter by stack, action and position, see 13 by 13 hand grids with mixed frequencies, and track which spots you get wrong. Dark charcoal page with orange, red, yellow and green range colours, like a GTO chart viewer or flashcard drill.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -123,7 +124,7 @@ kbd{font:600 13px Barlow,sans-serif;opacity:.65}
 <body>
 <header class="band"><div class="wrap">
   <h1><a class="home" href="./">&larr; All training</a>Preflop range trainer<small>27 charts from Fedor Holz's preflop fundamentals, lessons 5 and 6</small></h1>
-  <nav aria-label="Sections"><a href="#trainer" id="n-trainer">Trainer</a><a href="#charts" id="n-charts">Charts</a><a href="#leaks" id="n-leaks">My leaks</a><a href="#notes" id="n-notes">Course notes</a></nav>
+  <nav aria-label="Sections"><a href="#trainer" id="n-trainer">Trainer</a><a href="#charts" id="n-charts">Charts</a><a href="#leaks" id="n-leaks">My leaks</a><a href="#notes" id="n-notes">Course notes</a><button id="themeBtn" type="button">Dark</button></nav>
 </div></header>
 
 <main class="band"><div class="wrap">
@@ -434,6 +435,15 @@ function start(data){
 const D=document.getElementById('data');
 start(JSON.parse(D.textContent));
 }
+</script>
+<script>
+(function(){
+  var b=document.getElementById('themeBtn'), r=document.documentElement;
+  function cur(){return r.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}
+  function paint(){var d=cur()==='dark';b.textContent=d?'\u2600\uFE0E Light':'\u263E Dark';b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode')}
+  b.addEventListener('click',function(){r.dataset.theme=cur()==='dark'?'light':'dark';try{localStorage.setItem('pokerTheme',r.dataset.theme)}catch(e){}paint()});
+  paint();
+})();
 </script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>Poker training</title>
 <meta name="description" content="Poker study tools: preflop range trainer, with more sections on the way.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,7 +11,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0f1012;--panel:#17181b;--panel2:#1d1f23;--line:#2a2c31;--ink:#f3f1ec;--dim:#9c998f;--acc:#ff6a00;--acc2:#ff9a4d;--ok:#38a865}
-@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b}}
+:root[data-theme=light]{color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f5f3ef;--panel:#fff;--panel2:#faf9f6;--line:#e2ded6;--ink:#16161a;--dim:#66635b}}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;display:flex;flex-direction:column}
@@ -48,11 +50,15 @@ footer{padding:22px 0 30px;border-top:1px solid var(--line);color:var(--dim);fon
 footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 footer a{color:inherit}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.theme{font:600 14px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:8px 16px;cursor:pointer;transition:border-color .18s}
+.theme:hover{border-color:var(--acc)}
+.theme:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="brand"><span class="suits"><span>&spades;</span><span class="r">&hearts;</span><span class="r">&diams;</span><span>&clubs;</span></span>Poker training</div>
+  <div class="top"><div class="brand"><span class="suits"><span>&spades;</span><span class="r">&hearts;</span><span class="r">&diams;</span><span>&clubs;</span></span>Poker training</div><button class="theme" id="themeBtn" type="button">Dark</button></div>
   <h1>Study smarter.<br><em>Play sharper.</em></h1>
   <p class="lede">Drills and charts for every street. Pick a section to start training.</p>
 </div></header>
@@ -103,6 +109,15 @@ footer a{color:inherit}
     i.className=o?'o':(m?'m':'');
     g.appendChild(i);
   }
+})();
+</script>
+<script>
+(function(){
+  var b=document.getElementById('themeBtn'), r=document.documentElement;
+  function cur(){return r.dataset.theme||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}
+  function paint(){var d=cur()==='dark';b.textContent=d?'\u2600\uFE0E Light':'\u263E Dark';b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode')}
+  b.addEventListener('click',function(){r.dataset.theme=cur()==='dark'?'light':'dark';try{localStorage.setItem('pokerTheme',r.dataset.theme)}catch(e){}paint()});
+  paint();
 })();
 </script>
 </body>
