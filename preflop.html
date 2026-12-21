@@ -54,6 +54,12 @@ select{font:500 16px Barlow,sans-serif;min-height:44px;padding:8px 12px;border-r
 .cell{position:relative;aspect-ratio:1.25;display:flex;background:var(--fold);cursor:pointer;border:0;padding:0;min-height:0;border-radius:0}
 .cell span{height:100%}
 .cell em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 clamp(10px,1.25vw,14px) Barlow,sans-serif;font-style:normal;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
+.legend .lg{font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:999px;padding:2px 9px 2px 7px;cursor:pointer}
+.legend .lg:hover{border-color:var(--line)}
+.legend .lg[aria-pressed=true]{border-color:var(--ink);color:var(--ink);font-weight:700}
+.legend .lgall{border-color:var(--line)}
+.legend .lgtip{flex-basis:100%;font-size:12.5px;font-weight:400;color:var(--dim)}
+.cell.dim em{opacity:.35}
 .cell.hl{outline:3px solid #fff;outline-offset:-3px;z-index:2}
 .cell.chg::after{content:"";position:absolute;inset:2px;border:2px dashed #fff;pointer-events:none}
 :root[data-theme=light] .cell.chg::after{border-color:#000}
@@ -254,17 +260,21 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 const acts=c=>ORD.filter(a=>Object.values(c.cells).some(v=>v[a]));
-function cellHTML(c,h,hl){
-  const v=c.cells[h];const parts=ORD.concat('na').filter(a=>v[a]).map(a=>`<span style="width:${v[a]}%;background:${COL[a]}"></span>`).join('');
-  const b=c.base&&byId[c.base],top=o=>Object.keys(o).reduce((x,y)=>o[x]>=o[y]?x:y),chg=b&&b.cells[h]&&top(b.cells[h])!==top(v);
-  return `<button type="button" class="cell${hl===h?' hl':''}${chg?' chg':''}" data-h="${h}" aria-label="${h}">${parts}<em>${h}</em></button>`;
+function cellHTML(c,h,hl,f){
+  const v=c.cells[h];let parts;
+  if(f){const fv=v[f]||0,inr=100-(v.na||0);parts=(fv?`<span style="width:${fv}%;background:${COL[f]}"></span>`:'')+(inr-fv>0.01?`<span style="width:${inr-fv}%;background:var(--na);opacity:.6"></span>`:'')+(v.na?`<span style="width:${v.na}%;background:var(--na)"></span>`:'')}
+  else parts=ORD.concat('na').filter(a=>v[a]).map(a=>`<span style="width:${v[a]}%;background:${COL[a]}"></span>`).join('');
+  const b=c.base&&byId[c.base],top=o=>Object.keys(o).reduce((x,y)=>o[x]>=o[y]?x:y),chg=!f&&b&&b.cells[h]&&top(b.cells[h])!==top(v);
+  return `<button type="button" class="cell${hl===h?' hl':''}${chg?' chg':''}${f&&!v[f]?' dim':''}" data-h="${h}" aria-label="${h}">${parts}<em>${h}</em></button>`;
 }
-function grid(el,c,hl){let s='';for(let r=0;r<13;r++)for(let k=0;k<13;k++)s+=cellHTML(c,hand(r,k),hl);el.innerHTML=s}
-function legend(el,c){
+function grid(el,c,hl,f){let s='';for(let r=0;r<13;r++)for(let k=0;k<13;k++)s+=cellHTML(c,hand(r,k),hl,f);el.innerHTML=s}
+function legend(el,c,f){f=f||'';el.dataset.f=f;
   const tot={};let all=0;
   for(const[h,v]of Object.entries(c.cells)){if(v.na>=100)continue;const w=combos(h)*(1-(v.na||0)/100);all+=w;for(const a in v)if(a!=='na')tot[a]=(tot[a]||0)+combos(h)*v[a]/100}
-  el.innerHTML=acts(c).map(a=>`<span><i style="background:${COL[a]}"></i>${esc(c.alab&&c.alab[a]||LAB[a])} ${(100*tot[a]/all).toFixed(1)}%</span>`).join('');
+  const L=a=>c.alab&&c.alab[a]||LAB[a];
+  el.innerHTML=(f?'<button type="button" class="lg lgall" data-a="">All actions</button>':'')+acts(c).map(a=>`<button type="button" class="lg" data-a="${a}" aria-pressed="${f===a}"><i style="background:${COL[a]}"></i>${esc(L(a))} ${(100*tot[a]/all).toFixed(1)}%</button>`).join('')+'<span class="lgtip">'+(f?'Showing only hands that '+esc(L(f).toLowerCase())+'. The coloured part of each cell is how often. Tap it again or All actions to see everything.':'Tap an action to show only the hands that take it.')+'</span>';
 }
+function legClick(e,leg,gr,c,hl){const b=e.target.closest('.lg');if(!b||!c)return;let a=b.dataset.a;if(a&&leg.dataset.f===a)a='';grid(gr,c,hl,a);legend(leg,c,a)}
 function freqBar(el,c,h){
   const v=c.cells[h];
   el.innerHTML=ORD.filter(a=>v[a]).map(a=>`<span style="width:${v[a]}%;background:${COL[a]};${a==='fold'?'color:var(--ink)':''}">${LAB[a]} ${v[a]}%</span>`).join('');
@@ -417,13 +427,16 @@ function libList(){
   $('clist').innerHTML=Object.entries(g).map(([k,cs])=>`<h3>${esc(k)}</h3>`+cs.map(c=>`<button type="button" data-c="${c.id}" aria-current="${sel===c.id}">${esc(c.title.replace(/ \(.*?\)$/,''))}<small>${c.stack}bb</small></button>`).join('')).join('');
 }
 function showChart(id,h){
+  const kf=sel===id?($('cleg').dataset.f||''):'';
   sel=id;selH=h||null;const c=byId[id];if(!c)return;
   $('drill').hidden=!!c.nodrill;
   $('ctitle').textContent=c.title;$('cprompt').textContent=c.prompt;
-  grid($('cgrid'),c,selH);legend($('cleg'),c);$('cnote').textContent=c.note;
+  grid($('cgrid'),c,selH,kf);legend($('cleg'),c,kf);$('cnote').textContent=c.note;
   $('cinfo').textContent=selH?info(c,selH):'Tap a hand to see its exact frequencies.';
   libList();
 }
+$('tleg').addEventListener('click',e=>{if(cur)legClick(e,$('tleg'),$('tgrid'),cur.c,cur.h)});
+$('cleg').addEventListener('click',e=>{if(sel)legClick(e,$('cleg'),$('cgrid'),byId[sel],selH)});
 const info=(c,h)=>{const v=c.cells[h];return h+': '+(v.na?'not in this spot':ORD.filter(a=>v[a]).map(a=>LAB[a]+' '+v[a]+'%').join(', '))};
 
 /* leaks */
