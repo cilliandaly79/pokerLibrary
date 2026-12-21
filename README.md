@@ -8,6 +8,8 @@ Static pages served with GitHub Pages at card-flip.app/poker (linked into the ca
 - `facing-3bets.html`: facing 3-bets lessons (`preflop.html#drill-f3b`).
 - `flop.html`: flop lessons (equity, nut ratio, c-betting, defending), drills in `postflop.html#drill-flop`.
 - `turn.html`: turn lessons (turn c-bets, probes, delayed c-bets) with turn-card maps; drills in `postflop.html#drill-turn`.
+- `multiway.html`: multiway lessons; drills in `preflop.html#drill-mw` and `postflop.html#only-mw-q86-co`.
+- `icm.html`: ICM lessons with an ICM / risk premium calculator and drill.
 - `postflop.html`: postflop trainer, heads-up table drills for flop, turn and river solver spots (`#drill-<street>`, `#only-<id>`, `#chart-<id>`).
 - `blinds.html`: defending the blinds lessons, charts and quizzes, with links that open each spot in the trainer (`preflop.html#only-<chart id>`, `#chart-<chart id>`, `#drill-blinds`).
 
