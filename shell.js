@@ -24,7 +24,8 @@ var ICON={
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
- chev:'<path d="m9 6 6 6-6 6"/>'
+ chev:'<path d="m9 6 6 6-6 6"/>',
+ panel:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'
 };
 function svg(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[n]+'</svg>'}
 
@@ -37,7 +38,7 @@ function linkHTML(it){
   return '<a class="sh-link'+(on?' on':'')+'" href="'+it.u+'"'+(on?' aria-current="page"':'')+'>'+(it.i?svg(it.i):'<span class="sh-dot"></span>')+'<span class="sh-t">'+esc(it.t)+'</span>'+ring(quizPct(it))+'</a>'+(on&&it.sub?'<div class="sh-sub" id="sh-sub"></div>':'');
 }
 function build(){
-  var h='<a class="sh-brand" href="./"><span class="sh-suits"><b>&spades;</b><b class="r">&hearts;</b><b class="r">&diams;</b><b>&clubs;</b></span><span>Poker training</span></a>';
+  var h='<div class="sh-head"><a class="sh-brand" href="./"><span class="sh-suits"><b>&spades;</b><b class="r">&hearts;</b><b class="r">&diams;</b><b>&clubs;</b></span><span>Poker training</span></a><button type="button" class="sh-hide" id="sh-hide" aria-label="Hide sidebar" title="Hide sidebar ( [ )">'+svg('panel')+'</button></div>';
   h+='<button class="sh-search" type="button" data-open-search>'+svg('search')+'<span>Find a spot</span><kbd>Ctrl K</kbd></button>';
   h+='<nav class="sh-nav" aria-label="Site">';
   NAV.forEach(function(g){
@@ -71,6 +72,20 @@ function fillSub(){
   addEventListener('scroll',spy,{passive:true});spy();
 }
 fillSub();
+
+// hide / show the docked sidebar (wide screens), remembered between visits
+var pop=d.createElement('button');pop.type='button';pop.className='sh-pop';pop.setAttribute('aria-label','Show sidebar');pop.title='Show sidebar ( [ )';pop.innerHTML=svg('panel');
+d.body.appendChild(pop);
+function dock(show){root.classList.toggle('sh-collapsed',!show);try{LS.setItem('pokerSide',show?'open':'closed')}catch(e){}}
+try{if(LS.getItem('pokerSide')==='closed')root.classList.add('sh-collapsed')}catch(e){}
+requestAnimationFrame(function(){requestAnimationFrame(function(){root.classList.add('sh-anim')})});
+pop.onclick=function(){dock(true)};
+side.addEventListener('click',function(e){if(e.target.closest('#sh-hide')){if(matchMedia('(min-width:1000px)').matches)dock(false);else drawer(false)}});
+addEventListener('keydown',function(e){if(e.key==='['&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select')&&matchMedia('(min-width:1000px)').matches){dock(root.classList.contains('sh-collapsed'))}});
+
+// floating search button, bottom right of every page
+var fab=d.createElement('button');fab.type='button';fab.className='sh-fab';fab.setAttribute('data-open-search','');fab.setAttribute('aria-label','Search spots, charts and lessons');fab.title='Search (/ or Ctrl K)';fab.innerHTML=svg('search')+'<span>Search</span>';
+d.body.appendChild(fab);
 
 // menu drawer (small screens)
 var menuBtn=d.getElementById('sh-menu');

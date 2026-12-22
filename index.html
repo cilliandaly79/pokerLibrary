@@ -17,96 +17,100 @@
 html,body{margin:0}
 body{min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:32px max(4vw,18px) 56px}
-.hello{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px}
-.hello p{margin:0;color:var(--dim);font-size:14px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
-h1{margin:4px 0 0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
-.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--panel);transition:border-color .15s,transform .15s}
+.wrap{max-width:860px;margin:0 auto;padding:56px max(5vw,20px) 72px}
+.date{margin:0;color:var(--dim);font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+h1{margin:6px 0 32px;font-size:clamp(30px,4vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.next{display:flex;flex-wrap:wrap;align-items:center;gap:20px 28px;padding:28px;border-radius:20px;border:1px solid color-mix(in srgb,var(--acc) 35%,var(--line));background:linear-gradient(140deg,color-mix(in srgb,var(--acc) 13%,var(--panel)),var(--panel) 70%)}
+.next .txt{flex:1;min-width:240px}
+.eyebrow{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.next h2{margin:0;font-size:26px;line-height:1.15;font-weight:800}
+.next p.d{margin:6px 0 0;color:var(--dim)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--panel);white-space:nowrap;transition:border-color .15s,transform .15s}
 .btn:hover{border-color:var(--acc)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.pri:hover{transform:translateY(-1px)}
-.btn small{font-weight:500;opacity:.85}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:22px}
-.tile{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
-.tile b{display:block;font-size:28px;line-height:1.1;font-weight:800}
-.tile span{color:var(--dim);font-size:14px}
-.cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
-@media(max-width:860px){.cols{grid-template-columns:1fr}}
-.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:18px 18px 16px;margin-bottom:18px}
-.card h2{margin:0 0 2px;font-size:19px;font-weight:700}
-.card .sub{margin:0 0 14px;color:var(--dim);font-size:14px}
-.daily{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 16%,var(--panel)),var(--panel) 65%);border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
-.daily .txt{flex:1;min-width:220px}
-.dots{display:flex;gap:6px;margin-top:10px}
-.dots i{width:28px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:680px){.pair{grid-template-columns:1fr}}
+.card{display:flex;flex-direction:column;gap:10px;padding:20px 22px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-decoration:none;transition:border-color .15s}
+a.card:hover{border-color:var(--acc)}
+.card h3{margin:0;font-size:17px;font-weight:700}
+.card .s{margin:0;color:var(--dim);font-size:14px}
+.card .go{margin-top:auto;font-weight:700;font-size:14px;color:var(--acc)}
+.dots{display:flex;gap:6px}
+.dots i{flex:1;max-width:40px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 13%,transparent)}
 .dots i.best{background:var(--ok)}.dots i.cor{background:#7cc58f}.dots i.inacc{background:var(--mix)}.dots i.mist{background:var(--bad)}
-.path h3{margin:16px 0 6px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.path h3:first-of-type{margin-top:4px}
-.row{display:flex;align-items:center;gap:14px;padding:10px 10px;margin:0 -10px;border-radius:10px;text-decoration:none}
-.row:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.row .n{flex:1;min-width:0}
-.row .n b{display:block;font-weight:600}
-.row .n small{color:var(--dim);font-size:13px}
-.bar{width:110px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;flex:none}
-.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
-.bar.full i{background:var(--ok)}
-.pct{width:40px;text-align:right;font-size:13px;color:var(--dim);flex:none}
-.leak{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.stats{display:flex;gap:22px}
+.stats b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.stats span{font-size:13px;color:var(--dim)}
+.sec{margin-top:44px}
+.sec>h2,.sec>summary{margin:0 0 14px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills a{display:inline-flex;align-items:center;min-height:42px;padding:8px 16px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:600;font-size:15px;transition:border-color .15s,background .15s}
+.pills a:hover{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.leak{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
 .leak:first-of-type{border-top:0}
 .leak .n{flex:1;min-width:0;font-weight:600;font-size:15px}
 .leak .n small{display:block;font-weight:400;color:var(--dim);font-size:13px}
 .leak .sc{font-weight:700;font-size:14px}
-.leak a.go{font-size:13px;font-weight:700;color:var(--acc);text-decoration:none;white-space:nowrap}
-.empty{color:var(--dim);font-size:14px;margin:0}
-.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.qk{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;transition:border-color .15s}
-.qk:hover{border-color:var(--acc)}
-.qk b{font-weight:700}.qk span{font-size:13px;color:var(--dim)}
-.kbd{font-size:13px;color:var(--dim);margin:6px 0 0}
-.kbd kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border:1px solid var(--line);border-radius:5px}
+.leak a{font-size:14px;font-weight:700;color:var(--acc);text-decoration:none;white-space:nowrap}
+details.sec>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:14px 18px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink)}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary b{font-weight:700}
+details.sec>summary span{flex:1;color:var(--dim);font-weight:500;font-size:14px}
+details.sec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:rotate(45deg);transition:transform .15s;margin-right:4px}
+details.sec[open]>summary::after{transform:rotate(-135deg)}
+details.sec>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.path{padding:6px 18px 10px}
+.path h4{margin:16px 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.row{display:flex;align-items:center;gap:14px;padding:9px 10px;margin:0 -10px;border-radius:10px;text-decoration:none}
+.row:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.row .n{flex:1;min-width:0;font-weight:600}
+.row .n small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.bar{width:100px;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;flex:none}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:3px}
+.bar.full i{background:var(--ok)}
+.tip{margin-top:40px;font-size:13px;color:var(--dim);text-align:center}
+@media(max-width:999.98px){.tip{display:none}}
+.tip kbd{font:600 12px Barlow,sans-serif;padding:1px 6px;border:1px solid var(--line);border-radius:5px}
 </style>
 <link rel="stylesheet" href="shell.css">
 <script src="shell.js" defer></script>
 </head>
 <body>
 <main class="wrap">
-  <div class="hello">
-    <div><p id="date"></p><h1 id="greet">Welcome back</h1></div>
-    <a class="btn pri" id="cont" href="preflop.html#notes">Start with preflop fundamentals &rarr;</a>
+  <p class="date" id="date"></p>
+  <h1 id="greet">Welcome back</h1>
+
+  <section class="next" id="next"></section>
+
+  <div class="pair">
+    <a class="card" href="daily.html" id="daily"></a>
+    <div class="card" id="prog"></div>
   </div>
 
-  <div class="tiles" id="tiles"></div>
+  <section class="sec" id="leakSec" hidden>
+    <h2>Spots to work on</h2>
+    <div id="leaks"></div>
+  </section>
 
-  <div class="cols">
-    <div>
-      <div class="card daily" id="daily"></div>
-      <div class="card path">
-        <h2>Learning path</h2>
-        <p class="sub">The course in order. The bar fills as you finish each lesson's quiz.</p>
-        <div id="path"></div>
-      </div>
-    </div>
-    <div>
-      <div class="card">
-        <h2>Spots to work on</h2>
-        <p class="sub">Your lowest-scoring spots from both trainers (3+ hands).</p>
-        <div id="leaks"></div>
-      </div>
-      <div class="card">
-        <h2>Quick start</h2>
-        <p class="sub">Jump straight into practice.</p>
-        <div class="quick">
-          <a class="qk" href="preflop.html"><b>Preflop trainer</b><span>All preflop spots</span></a>
-          <a class="qk" href="postflop.html"><b>Postflop trainer</b><span>Flop, turn, river</span></a>
-          <a class="qk" href="quizzes.html"><b>Quiz games</b><span>New questions every time</span></a>
-          <a class="qk" href="sims.html"><b>Hand sims</b><span>Play flop to river</span></a>
-          <a class="qk" href="sims.html#short"><b>Shove or fold</b><span>5 to 12bb stacks</span></a>
-          <a class="qk" href="equity.html"><b>Equity lab</b><span>Hand vs range simulator</span></a>
-        </div>
-        <p class="kbd">Tip: press <kbd>/</kbd> or <kbd>Ctrl K</kbd> anywhere to find any spot.</p>
-      </div>
-    </div>
-  </div>
+  <section class="sec">
+    <h2>Practice</h2>
+    <nav class="pills" aria-label="Practice">
+      <a href="preflop.html">Preflop trainer</a>
+      <a href="postflop.html">Postflop trainer</a>
+      <a href="quizzes.html">Quiz games</a>
+      <a href="sims.html">Hand sims</a>
+      <a href="sims.html#short">Shove or fold</a>
+      <a href="equity.html">Equity lab</a>
+    </nav>
+  </section>
+
+  <details class="sec" id="allc">
+    <summary><b>All courses</b><span id="allsum"></span></summary>
+    <div class="path" id="path"></div>
+  </details>
+
+  <p class="tip" id="tip">Press <kbd>/</kbd> to search any spot · <kbd>[</kbd> hides the sidebar</p>
 </main>
 <script>
 (function(){
@@ -123,45 +127,49 @@ $('greet').textContent=hr<5?'Late session?':hr<12?'Good morning':hr<18?'Good aft
 try{if(!localStorage.getItem('pokerPreflop.v1')){var ok=Object.keys(localStorage).filter(function(k){return /PreflopTrainer\.v1$/.test(k)})[0];if(ok)localStorage.setItem('pokerPreflop.v1',localStorage.getItem(ok))}}catch(e){}
 var pre=get('pokerPreflop.v1',{}),post=get('pokerPostflop.v1',{}),daily=get('pokerDaily.v1',{days:{}});
 var prac=get('pokerPractice.v1',{}),n=(pre.n||0)+(post.n||0),pts=(pre.ok||0)+(post.ok||0)+.5*((pre.mix||0)+(post.mix||0));
-var qd=0,qt=0;LESSONS.forEach(function(l){var d=get(l.qk,{});l.done=Object.keys(d).filter(function(k){return d[k]>0}).length;qd+=Math.min(l.done,l.qn);qt+=l.qn});
+var qd=0,qt=0;LESSONS.forEach(function(l){var d=get(l.qk,{});l.done=Math.min(l.qn,Object.keys(d).filter(function(k){return d[k]>0}).length);qd+=l.done;qt+=l.qn});
 
-// daily streak: consecutive days with a finished set, ending today or yesterday
 function key(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')}
 var streak=0,dt=new Date();if(!(daily.days[key(dt)]&&daily.days[key(dt)].done))dt.setDate(dt.getDate()-1);
 while(daily.days[key(dt)]&&daily.days[key(dt)].done){streak++;dt.setDate(dt.getDate()-1)}
 
-$('tiles').innerHTML=[
-  [n,'hands drilled'],[n?Math.round(100*pts/n)+'%':'–','trainer score'],[Math.max(pre.best||0,post.best||0),'best streak'],[qd+'/'+qt,'lesson quizzes'],[prac.n||0,'quiz and sim answers'],[streak+(streak===1?' day':' days'),'daily streak']
-].map(function(t){return '<div class="tile"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>'}).join('');
-
-// continue
-var last=get('pokerLast',null);
-if(last&&last.u){$('cont').href=last.u;$('cont').innerHTML='Continue: '+esc(last.t)+' &rarr;'}
-else if(n){$('cont').href='preflop.html';$('cont').innerHTML='Back to the trainer &rarr;'}
+// up next: where they left off, else the first course not finished
+var last=get('pokerLast',null),nx;
+if(last&&last.u)nx={e:'Continue',t:last.t,d:'Pick up where you left off.',u:last.u,b:'Continue'};
+else if(!n&&!qd)nx={e:'Start here',t:'Preflop fundamentals',d:'Course notes and the core opening charts. Then drill them on the table.',u:'preflop.html#notes',b:'Start learning'};
+else{var l=LESSONS.filter(function(x){return x.done<x.qn})[0];nx=l?{e:'Up next',t:l.t,d:l.n+' lessons · '+l.done+' of '+l.qn+' quizzes done',u:l.u,b:'Open lessons'}:{e:'All courses done',t:'Keep sharp in the trainer',d:'Every lesson quiz is finished.',u:'preflop.html',b:'Open the trainer'}}
+$('next').innerHTML='<div class="txt"><p class="eyebrow">'+nx.e+'</p><h2>'+esc(nx.t)+'</h2><p class="d">'+esc(nx.d)+'</p></div><a class="btn pri" href="'+nx.u+'">'+nx.b+' &rarr;</a>';
 
 // daily card
 var td=daily.days[key(new Date())],ans=td&&td.ans||[];
-var dots='<div class="dots">'+[0,1,2,3,4].map(function(i){return '<i class="'+(ans[i]?ans[i].g:'')+'"></i>'}).join('')+'</div>';
-$('daily').innerHTML='<div class="txt"><h2>Today\u2019s 5 spots</h2><p class="sub" style="margin:2px 0 0">'+(td&&td.done?'Done for today: '+Math.round(td.score)+'% score. New spots tomorrow.':ans.length?ans.length+' of 5 answered. Pick up where you left off.':'Five close decisions from the course, new every day. Takes two minutes.')+'</p>'+dots+'</div><a class="btn '+(td&&td.done?'':'pri')+'" href="daily.html">'+(td&&td.done?'Review answers':ans.length?'Continue':'Start')+' &rarr;</a>';
+$('daily').innerHTML='<h3>Today\u2019s 5 spots</h3><p class="s">'+(td&&td.done?'Done: '+Math.round(td.score)+'% score. New spots tomorrow.':ans.length?ans.length+' of 5 answered.':'Five close decisions, new every day.')+'</p><div class="dots">'+[0,1,2,3,4].map(function(i){return '<i class="'+(ans[i]?ans[i].g:'')+'"></i>'}).join('')+'</div><span class="go">'+(td&&td.done?'Review answers':ans.length?'Continue':'Start')+' &rarr;</span>';
 
-// learning path
+// progress card: three numbers only
+$('prog').innerHTML='<h3>Your progress</h3><div class="stats"><div><b>'+(n+(prac.n||0))+'</b><span>answers</span></div><div><b>'+(n?Math.round(100*pts/n)+'%':'–')+'</b><span>trainer score</span></div><div><b>'+streak+'</b><span>day streak</span></div></div><p class="s">'+qd+' of '+qt+' lesson quizzes done</p>';
+
+// all courses (collapsed)
+$('allsum').textContent=qd+' of '+qt+' quizzes done';
 var groups={};LESSONS.forEach(function(l){(groups[l.g]=groups[l.g]||[]).push(l)});
-var h='<h3>Preflop</h3><a class="row" href="preflop.html#notes"><span class="n"><b>Preflop fundamentals</b><small>Course notes, opening and blind-vs-blind charts · '+(pre.n||0)+' preflop hands drilled</small></span><span class="bar"><i style="width:'+Math.min(100,Math.round((pre.n||0)/2))+'%"></i></span><span class="pct"></span></a>';
+var h='<h4>Preflop</h4><a class="row" href="preflop.html#notes"><span class="n">Preflop fundamentals<small>Course notes and core charts</small></span></a>';
 ['Preflop','Postflop','Tournaments'].forEach(function(g){
-  if(g!=='Preflop')h+='<h3>'+g+'</h3>';
-  (groups[g]||[]).forEach(function(l){var p=l.qn?Math.round(100*Math.min(l.done,l.qn)/l.qn):0;
-    h+='<a class="row" href="'+l.u+'"><span class="n"><b>'+esc(l.t)+'</b><small>'+l.n+' lessons'+(l.qn?' · '+Math.min(l.done,l.qn)+' of '+l.qn+' quizzes':'')+'</small></span><span class="bar'+(p>=100?' full':'')+'"><i style="width:'+p+'%"></i></span><span class="pct">'+p+'%</span></a>'});
+  if(g!=='Preflop')h+='<h4>'+g+'</h4>';
+  (groups[g]||[]).forEach(function(l){var p=l.qn?Math.round(100*l.done/l.qn):0;
+    h+='<a class="row" href="'+l.u+'"><span class="n">'+esc(l.t)+'<small>'+l.n+' lessons'+(l.qn?' · '+l.done+' of '+l.qn+' quizzes':'')+'</small></span><span class="bar'+(p>=100?' full':'')+'"><i style="width:'+p+'%"></i></span></a>'});
 });
 $('path').innerHTML=h;
+try{if(localStorage.getItem('pokerHomeCourses')==='open')$('allc').open=true}catch(e){}
+$('allc').addEventListener('toggle',function(){try{localStorage.setItem('pokerHomeCourses',$('allc').open?'open':'closed')}catch(e){}});
 
-// leaks: needs titles from the search index
-fetch('search.json').then(function(r){return r.json()}).then(function(ix){
+// weak spots: shown only once there are some
+if(n)fetch('search.json').then(function(r){return r.json()}).then(function(ix){
   var T={};ix.forEach(function(x){var m=x.u.match(/#(?:only|chart)-([\w-]+)$/);if(m)T[m[1]]=x});
   var rows=[];
-  [[pre,'preflop.html'],[post,'postflop.html']].forEach(function(s){var tot=s[0].tot||{};Object.keys(tot).forEach(function(id){var t=tot[id];if(t.n>=3&&T[id])rows.push({id:id,p:t.p/t.n,n:t.n,x:T[id],pg:s[1]})})});
-  rows.sort(function(a,b){return a.p-b.p});rows=rows.filter(function(r){return r.p<.9}).slice(0,6);
-  $('leaks').innerHTML=rows.length?rows.map(function(r){var c=r.p<.5?'var(--bad)':r.p<.75?'var(--mix)':'var(--ok)';return '<div class="leak"><span class="n">'+esc(r.x.t)+'<small>'+r.n+' hands</small></span><span class="sc" style="color:'+c+'">'+Math.round(r.p*100)+'%</span><a class="go" href="'+r.x.u+'">Drill &rarr;</a></div>'}).join(''):'<p class="empty">'+(n?'Nothing below 90% yet. Keep drilling and weak spots show up here.':'Play some hands in the trainers and your weakest spots show up here.')+'</p>';
-}).catch(function(){$('leaks').innerHTML='<p class="empty">Could not load spot names.</p>'});
+  [pre,post].forEach(function(s){var tot=s.tot||{};Object.keys(tot).forEach(function(id){var t=tot[id];if(t.n>=3&&T[id])rows.push({p:t.p/t.n,n:t.n,x:T[id]})})});
+  rows=rows.filter(function(r){return r.p<.9}).sort(function(a,b){return a.p-b.p}).slice(0,3);
+  if(!rows.length)return;
+  $('leaks').innerHTML=rows.map(function(r){var c=r.p<.5?'var(--bad)':r.p<.75?'var(--mix)':'var(--ok)';return '<div class="leak"><span class="n">'+esc(r.x.t)+'<small>'+r.n+' hands</small></span><span class="sc" style="color:'+c+'">'+Math.round(r.p*100)+'%</span><a href="'+r.x.u+'">Drill &rarr;</a></div>'}).join('');
+  $('leakSec').hidden=false;
+}).catch(function(){});
 })();
 </script>
 </body>
