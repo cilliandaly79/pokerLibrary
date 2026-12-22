@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>The turn</title>
-<meta name="description" content="Fedor Holz course, turn lessons: turn c-bets, probes and delayed c-bets, how each turn card shifts equity, with solver charts and drills.">
+<meta name="description" content="Turn lessons: turn c-bets, probes and delayed c-bets, how each turn card shifts equity, with solver charts and drills.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -115,7 +115,7 @@ footer a{color:inherit}
 <body>
 <header><div class="wrap">
   <div class="top"><a class="home" href="./">&larr; All training</a><button class="theme" id="themeBtn" type="button">Dark</button></div>
-  <p class="kicker">Fedor Holz course &middot; folder 6</p>
+  <p class="kicker">Postflop lessons</p>
   <h1>The turn</h1>
   <p class="lede">The same 60bb spots from the flop, one street later. Learn to read every possible turn card as good for you or good for him, then play turn c-bets, probes and delayed c-bets. Tap any card in the maps to see what the solver does when it lands.</p>
   <div class="cta"><a class="btn main" href="postflop.html#drill-turn">Drill all turn spots &rarr;</a><a class="btn" href="postflop.html#charts">Chart library</a></div>
@@ -191,7 +191,7 @@ footer a{color:inherit}
     <div class="idea"><b>Same plan on most turns</b><p>Equity favours the BTN on high cards and 4, 5, 6, and the BB on 3, 7 and straight cards. Even so the strategy barely changes: check most of the time, and when you bet, bet big rather than small.</p></div>
     <div class="idea"><b>A&diams;: one size, 70%</b><p>BTN has 53% equity and over 20% top pair. Bet about 40% with a 70% size: straights and two pair always, top pairs and some second pairs often, third pairs with extra equity, and draws that can improve. Check KQ, KJ, KT, bare weak pairs and some top pairs.</p></div>
     <div class="idea"><b>9&hearts;: mixed sizes</b><p>A blank for both ranges. Bet a wide mix of value and draws, but don't overplay showdown hands like KQ and KJ: check them down with bare third and fourth pairs.</p></div>
-    <div class="idea"><b>Fedor's exploit</b><p>Most players bet their strong hands earlier, so their check-check ranges on the turn are weak. Probing and delayed c-betting, often small with a wide range, takes these pots down without resistance. Start from the baseline, then attack players you know are weak here.</p></div>
+    <div class="idea"><b>Exploit</b><p>Most players bet their strong hands earlier, so their check-check ranges on the turn are weak. Probing and delayed c-betting, often small with a wide range, takes these pots down without resistance. Start from the baseline, then attack players you know are weak here.</p></div>
     <div class="idea warn"><b>Unbalanced check-back ranges</b><p>Most players don't protect their checks on later streets, so you can read them as polarized: strong or ready to fold.</p></div>
   </div>
   <div class="charts" data-ids="t-654a-btn,t-6549-btn"></div>
@@ -302,7 +302,7 @@ var Q={
  l4:[
   ['BTN checked back 6♠5♦4♣ and BB checks the turn again. General plan?',['Bet small with everything','Check most hands, bet big when you bet'],1,'The strategy barely changes across turns: mostly check, bet big.'],
   ['On the A♦ delayed spot, which hand is a typical check?',['KQ','A straight','Top pair, top kicker'],0,'KQ has some showdown value but doesn’t gain from betting.'],
-  ['What is Fedor’s favourite exploit in these spots?',['Never bet check-checked pots','Probe and delay-bet often, because players reach these spots with weak ranges'],1,'Players bet their strong hands earlier, so these pots are easy to take down.']
+  ['What is the main exploit in these spots?',['Never bet check-checked pots','Probe and delay-bet often, because players reach these spots with weak ranges'],1,'Players bet their strong hands earlier, so these pots are easy to take down.']
  ]
 };
 var QK='turnQuiz.v1',done={},DRILL='postflop.html#drill-turn';

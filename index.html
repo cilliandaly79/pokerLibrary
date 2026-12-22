@@ -119,7 +119,9 @@ var now=new Date(),hr=now.getHours();
 $('date').textContent=now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
 $('greet').textContent=hr<5?'Late session?':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
 
-var pre=get('fedorPreflopTrainer.v1',{}),post=get('pokerPostflop.v1',{}),daily=get('pokerDaily.v1',{days:{}});
+// carry over progress saved under the older key name
+try{if(!localStorage.getItem('pokerPreflop.v1')){var ok=Object.keys(localStorage).filter(function(k){return /PreflopTrainer\.v1$/.test(k)})[0];if(ok)localStorage.setItem('pokerPreflop.v1',localStorage.getItem(ok))}}catch(e){}
+var pre=get('pokerPreflop.v1',{}),post=get('pokerPostflop.v1',{}),daily=get('pokerDaily.v1',{days:{}});
 var n=(pre.n||0)+(post.n||0),pts=(pre.ok||0)+(post.ok||0)+.5*((pre.mix||0)+(post.mix||0));
 var qd=0,qt=0;LESSONS.forEach(function(l){var d=get(l.qk,{});l.done=Object.keys(d).filter(function(k){return d[k]>0}).length;qd+=Math.min(l.done,l.qn);qt+=l.qn});
 
