@@ -3,7 +3,7 @@
    build.py turns this file into shell.js, filling in NAV quiz counts. */
 (function(){
 'use strict';
-var NAV=[{"label":"","items":[{"t":"Home","u":"index.html","i":"home"},{"t":"Daily spots","u":"daily.html","i":"cal"}]},{"label":"Learn","groups":[{"label":"Preflop","items":[{"t":"Preflop fundamentals","u":"preflop.html#notes"},{"t":"Defending the blinds","u":"blinds.html","qk":"blindsQuiz.v1","qn":4,"sub":true},{"t":"Playing in position","u":"position.html","qk":"positionQuiz.v1","qn":4,"sub":true},{"t":"Facing 3-bets","u":"facing-3bets.html","qk":"f3bQuiz.v1","qn":4,"sub":true}]},{"label":"Postflop","items":[{"t":"The flop","u":"flop.html","qk":"flopQuiz.v1","qn":5,"sub":true},{"t":"The turn","u":"turn.html","qk":"turnQuiz.v1","qn":4,"sub":true},{"t":"The river","u":"river.html","qk":"riverQuiz.v1","qn":3,"sub":true},{"t":"3-bet pots","u":"3bet-pots.html","qk":"tbpQuiz.v1","qn":3,"sub":true},{"t":"Multiway pots","u":"multiway.html","qk":"mwQuiz.v1","qn":3,"sub":true}]},{"label":"Tournaments","items":[{"t":"ICM","u":"icm.html","qk":"icmQuiz.v1","qn":5,"sub":true}]}]},{"label":"Practice","items":[{"t":"Preflop trainer","u":"preflop.html","i":"target"},{"t":"Postflop trainer","u":"postflop.html","i":"target"}]},{"label":"Library","items":[{"t":"Preflop charts","u":"preflop.html#charts","i":"grid"},{"t":"Postflop charts","u":"postflop.html#charts","i":"grid"},{"t":"Preflop leaks","u":"preflop.html#leaks","i":"book"},{"t":"Postflop leaks","u":"postflop.html#leaks","i":"book"}]}];
+var NAV=[{"label":"","items":[{"t":"Home","u":"index.html","i":"home"},{"t":"Daily spots","u":"daily.html","i":"cal"}]},{"label":"Learn","groups":[{"label":"Preflop","items":[{"t":"Preflop fundamentals","u":"preflop.html#notes"},{"t":"Defending the blinds","u":"blinds.html","qk":"blindsQuiz.v1","qn":4,"sub":true},{"t":"Playing in position","u":"position.html","qk":"positionQuiz.v1","qn":4,"sub":true},{"t":"Facing 3-bets","u":"facing-3bets.html","qk":"f3bQuiz.v1","qn":4,"sub":true}]},{"label":"Postflop","items":[{"t":"The flop","u":"flop.html","qk":"flopQuiz.v1","qn":5,"sub":true},{"t":"The turn","u":"turn.html","qk":"turnQuiz.v1","qn":4,"sub":true},{"t":"The river","u":"river.html","qk":"riverQuiz.v1","qn":3,"sub":true},{"t":"3-bet pots","u":"3bet-pots.html","qk":"tbpQuiz.v1","qn":3,"sub":true},{"t":"Multiway pots","u":"multiway.html","qk":"mwQuiz.v1","qn":3,"sub":true}]},{"label":"Tournaments","items":[{"t":"ICM","u":"icm.html","qk":"icmQuiz.v1","qn":5,"sub":true}]}]},{"label":"Practice","items":[{"t":"Preflop trainer","u":"preflop.html","i":"target"},{"t":"Postflop trainer","u":"postflop.html","i":"target"},{"t":"Quiz games","u":"quizzes.html","i":"quiz"},{"t":"Hand sims","u":"sims.html","i":"play"},{"t":"Equity lab","u":"equity.html","i":"pie"}]},{"label":"Library","items":[{"t":"Preflop charts","u":"preflop.html#charts","i":"grid"},{"t":"Postflop charts","u":"postflop.html#charts","i":"grid"},{"t":"Preflop leaks","u":"preflop.html#leaks","i":"book"},{"t":"Postflop leaks","u":"postflop.html#leaks","i":"book"}]}];
 var d=document,root=d.documentElement,LS=window.localStorage;
 function get(k,def){try{var v=LS.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
 function set(k,v){try{LS.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -18,6 +18,9 @@ var ICON={
  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
  cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+ quiz:'<path d="M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8M12 17v.01"/><circle cx="12" cy="12" r="9"/>',
+ play:'<path d="M7 4.5v15l12-7.5z"/>',
+ pie:'<path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M16 3.9A9 9 0 0 1 20.1 8H16z"/>',
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
@@ -94,7 +97,7 @@ function trackLast(){
   if(page==='index.html')return;
   var it=null;all.forEach(function(x){if(x.u.split('#')[0]===page&&(!it||isActive(x.u)))it=x});
   if(!it)return;
-  set('pokerLast',{u:page+(location.hash&&/^#(charts|leaks|notes|trainer|l\d|calc|drill)$/.test(location.hash)?location.hash:''),t:it.t,at:Date.now()});
+  set('pokerLast',{u:page+(location.hash&&/^#(charts|leaks|notes|trainer|l\d|calc|drill|mix|paint|speed|review|quiz-\w+|hand|survival|short|shortcharts|sim|guess)$/.test(location.hash)?location.hash:''),t:it.t,at:Date.now()});
 }
 trackLast();
 
@@ -143,7 +146,7 @@ function openSearch(){
   loadIdx(run);
 }
 var kind='';
-var KINDS=[['lesson','Lessons'],['drill','Preflop drills'],['post','Postflop spots'],['chart','Charts']];
+var KINDS=[['lesson','Lessons'],['game','Games and sims'],['drill','Preflop drills'],['post','Postflop spots'],['chart','Charts']];
 function chips(){d.getElementById('sh-chips').innerHTML=KINDS.map(function(k){return '<button type="button" data-k="'+k[0]+'" aria-pressed="'+(kind===k[0])+'">'+k[1]+'</button>'}).join('')}
 function closeSearch(){if(pal){pal.classList.remove('on');root.classList.remove('sh-modal')}}
 function go(u){closeSearch();var b=u.split('#')[0];if(b===page){location.hash=u.slice(u.indexOf('#'));}else location.href=u}
@@ -155,7 +158,7 @@ function run(){
   if(!q.length&&!kind)res=res.filter(function(x){return x.k==='lesson'});
   res=res.slice(0,60);paint();
 }
-var KL={lesson:'Lesson',drill:'Drill',post:'Postflop',chart:'Chart'};
+var KL={lesson:'Lesson',game:'Practice',drill:'Drill',post:'Postflop',chart:'Chart'};
 function paint(){
   var ul=d.getElementById('sh-res');
   ul.innerHTML=res.length?res.map(function(x,i){return '<li role="option" aria-selected="'+(i===selI)+'"><a href="'+x.u+'"><span class="sh-k k-'+x.k+'">'+KL[x.k]+'</span><span class="sh-rt">'+esc(x.t)+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</span>'+svg('chev')+'</a></li>'}).join(''):'<li class="sh-none">No matches. Try a position (BTN), a stack (20bb) or a board (K T 4).</li>';

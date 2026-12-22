@@ -26,7 +26,7 @@ h1{margin:4px 0 0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.pri:hover{transform:translateY(-1px)}
 .btn small{font-weight:500;opacity:.85}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:22px}
 .tile{padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .tile b{display:block;font-size:28px;line-height:1.1;font-weight:800}
 .tile span{color:var(--dim);font-size:14px}
@@ -98,10 +98,10 @@ h1{margin:4px 0 0;font-size:clamp(30px,4.4vw,46px);line-height:1.05;font-weight:
         <div class="quick">
           <a class="qk" href="preflop.html"><b>Preflop trainer</b><span>All preflop spots</span></a>
           <a class="qk" href="postflop.html"><b>Postflop trainer</b><span>Flop, turn, river</span></a>
-          <a class="qk" href="preflop.html#drill-blinds"><b>Blind defence</b><span>BB and SB drills</span></a>
-          <a class="qk" href="preflop.html#drill-f3b"><b>Facing 3-bets</b><span>Fold, call or 4-bet</span></a>
-          <a class="qk" href="postflop.html#drill-flop"><b>Flop c-bets</b><span>17 solver spots</span></a>
-          <a class="qk" href="icm.html#drill"><b>ICM risk premium</b><span>Tournament drill</span></a>
+          <a class="qk" href="quizzes.html"><b>Quiz games</b><span>New questions every time</span></a>
+          <a class="qk" href="sims.html"><b>Hand sims</b><span>Play flop to river</span></a>
+          <a class="qk" href="sims.html#short"><b>Shove or fold</b><span>5 to 12bb stacks</span></a>
+          <a class="qk" href="equity.html"><b>Equity lab</b><span>Hand vs range simulator</span></a>
         </div>
         <p class="kbd">Tip: press <kbd>/</kbd> or <kbd>Ctrl K</kbd> anywhere to find any spot.</p>
       </div>
@@ -122,7 +122,7 @@ $('greet').textContent=hr<5?'Late session?':hr<12?'Good morning':hr<18?'Good aft
 // carry over progress saved under the older key name
 try{if(!localStorage.getItem('pokerPreflop.v1')){var ok=Object.keys(localStorage).filter(function(k){return /PreflopTrainer\.v1$/.test(k)})[0];if(ok)localStorage.setItem('pokerPreflop.v1',localStorage.getItem(ok))}}catch(e){}
 var pre=get('pokerPreflop.v1',{}),post=get('pokerPostflop.v1',{}),daily=get('pokerDaily.v1',{days:{}});
-var n=(pre.n||0)+(post.n||0),pts=(pre.ok||0)+(post.ok||0)+.5*((pre.mix||0)+(post.mix||0));
+var prac=get('pokerPractice.v1',{}),n=(pre.n||0)+(post.n||0),pts=(pre.ok||0)+(post.ok||0)+.5*((pre.mix||0)+(post.mix||0));
 var qd=0,qt=0;LESSONS.forEach(function(l){var d=get(l.qk,{});l.done=Object.keys(d).filter(function(k){return d[k]>0}).length;qd+=Math.min(l.done,l.qn);qt+=l.qn});
 
 // daily streak: consecutive days with a finished set, ending today or yesterday
@@ -131,7 +131,7 @@ var streak=0,dt=new Date();if(!(daily.days[key(dt)]&&daily.days[key(dt)].done))d
 while(daily.days[key(dt)]&&daily.days[key(dt)].done){streak++;dt.setDate(dt.getDate()-1)}
 
 $('tiles').innerHTML=[
-  [n,'hands drilled'],[n?Math.round(100*pts/n)+'%':'–','trainer score'],[Math.max(pre.best||0,post.best||0),'best streak'],[qd+'/'+qt,'lesson quizzes'],[streak+(streak===1?' day':' days'),'daily streak']
+  [n,'hands drilled'],[n?Math.round(100*pts/n)+'%':'–','trainer score'],[Math.max(pre.best||0,post.best||0),'best streak'],[qd+'/'+qt,'lesson quizzes'],[prac.n||0,'quiz and sim answers'],[streak+(streak===1?' day':' days'),'daily streak']
 ].map(function(t){return '<div class="tile"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>'}).join('');
 
 // continue

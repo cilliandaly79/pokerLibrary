@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Hand sims · Poker training</title>
+<meta name="description" content="Play full hands street by street, survive a shrinking stack, and practise short-stack shoves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="shell.css">
+<script src="shell.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Hand sims</h1></div>
+  <nav class="modes" id="modes" aria-label="Hand sims modes"></nav>
+  <div id="view" aria-live="polite"></div>
+</main>
+<script src="practice.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},V=$('view'),D=P.D,esc=P.esc,PF=null;
+/* Lines through the charts: [spot id, the action the hand continues with, how the story moves on].
+   A line only deals hands that reach every spot in it. */
+var LINES=[
+ ['c','Button: small bet, then an ace',[['f-kt4-btn',['b30'],'You bet 30% and the big blind calls. The turn is the A\u2663.'],['t-kt4a-btn']]],
+ ['c','Button: small bet, overbet, river ace',[['f-kt4-btn',['b30'],'You bet 30% and the big blind calls. The turn is the 3\u2665.'],['t-kt43-btn',['b110','b100'],'You overbet and the big blind calls. The river is the A\u2663.'],['r-kt43a-btn']]],
+ ['c','Button: small bet, overbet, river blank',[['f-kt4-btn',['b30'],'You bet 30% and the big blind calls. The turn is the 3\u2665.'],['t-kt43-btn',['b110','b100'],'You overbet and the big blind calls. The river is the 8\u2665.'],['r-kt438-btn']]],
+ ['c','Middle position: three streets on an ace-high board',[['f-a98-mp',['b50'],'You bet 50% and the big blind calls. The turn is the K\u2666.'],['t-a98k-mp',['b133','b100'],'You bet big and the big blind calls. The river is the 3\u2663.'],['r-a98k3-mp']]],
+ ['c','Middle position: the flush lands on the river',[['f-a98-mp',['b50'],'You bet 50% and the big blind calls. The turn is the K\u2666.'],['t-a98k-mp',['b133','b100'],'You bet big and the big blind calls. The river is the T\u2660.'],['r-a98kt-mp']]],
+ ['c','Middle position: the flush lands on the turn',[['f-a98-mp',['b50'],'You bet 50% and the big blind calls. The turn is the 6\u2660.'],['t-a986-mp']]],
+ ['c','Button: check back, then an ace',[['f-654-btn',['check'],'You check back. The turn is the A\u2666 and the big blind checks again.'],['t-654a-btn']]],
+ ['c','Button: check back, then a nine',[['f-654-btn',['check'],'You check back. The turn is the 9\u2665 and the big blind checks again.'],['t-6549-btn']]],
+ ['c','Button: facing a big river bet',[['f-654-btn',['b75'],'You bet 75% and the big blind calls. The turn J\u2666 checks through. The river is the 3\u2663 and the big blind bets the pot.'],['r-654j3-btn']]],
+ ['c','Button: facing a small river bet',[['f-654-btn',['b75'],'You bet 75% and the big blind calls. The turn J\u2666 checks through. The river is the K\u2660 and the big blind bets 25%.'],['r-654jk-btn']]],
+ ['d','Big blind: call down on an ace-high board',[['f-a98-bb',['call'],'You call. The turn is the K\u2666, you check and he bets the pot.'],['t-a98k-bb',['call'],'You call. The river is the 3\u2663, you check and he shoves.'],['r-a98k3-bb']]],
+ ['d','Big blind: the flush lands on the river',[['f-a98-bb',['call'],'You call. The turn is the K\u2666, you check and he bets the pot.'],['t-a98k-bb',['call'],'You call. The river is the T\u2660, you check and he shoves.'],['r-a98kt-bb']]],
+ ['d','Big blind: the flush lands on the turn',[['f-a98-bb',['call'],'You call. The turn is the 6\u2660, you check and he bets 40%.'],['t-a986-bb']]],
+ ['d','Big blind: overbet, then an ace shove',[['t-kt43-bb',['call'],'You call. The river is the A\u2663, you check and he shoves.'],['r-kt43a-bb']]],
+ ['d','Big blind: overbet, then a blank shove',[['t-kt43-bb',['call'],'You call. The river is the 8\u2665, you check and he shoves.'],['r-kt438-bb']]],
+ ['d','Big blind: overbet, then a smaller river bet',[['t-kt43-bb',['call'],'You call. The river is the 8\u2665, you check and he bets 66%.'],['r-kt438-bb66']]],
+ ['d','Big blind: call the flop, lead the river',[['f-654-bb',['call'],'You call. The turn J\u2666 checks through. The river is the 3\u2663.'],['r-654j3-bb']]],
+ ['d','Big blind: call the flop, king on the river',[['f-654-bb',['call'],'You call. The turn J\u2666 checks through. The river is the K\u2660.'],['r-654jk-bb']]],
+ ['t','3-bet pot, small blind: flop and turn',[['b-853-sb',['b75','b50'],'You bet and the cutoff calls. The turn is the 9\u2660.'],['b-8539-sb']]],
+ ['t','3-bet pot, cutoff: three streets of calls',[['b-853-co50',['call'],'You call. The turn is the 9\u2660 and he bets 55%.'],['b-8539-co55',['call'],'You call. The river is the Q\u2666 and he shoves.'],['b-8539q-co']]],
+ ['t','3-bet pot, button: barrel down',[['b-q75-btn',['b50','b75'],'You bet half pot and he calls. The turn is the T\u2660 and he checks.'],['b-q75t-btn',['b50','b75'],'You bet half pot and he calls. The river is the 2\u2663 and he checks.'],['b-q75t2-btn']]],
+ ['t','3-bet pot, middle position: call down',[['b-q75-mp50',['call'],'You call. The turn is the T\u2660, you check and he bets half pot.'],['b-q75t-mp50',['call'],'You call. The river is the 2\u2663, you check and he shoves.'],['b-q75t2-mp']]],
+ ['p','Button: open, then face a big blind 3-bet',[['rfi-100-btn',['raise'],'You raise and the big blind 3-bets.'],['btn-100-vbb3b']]],
+ ['p','Middle position: open, then face a small blind 3-bet',[['rfi-100-mp',['raise'],'You raise and the small blind 3-bets.'],['mp-100-vsb3b']]],
+ ['p','Middle position: open, then face a hijack 3-bet',[['rfi-100-mp',['raise'],'You raise and the hijack 3-bets.'],['mp-100-vhj3b']]],
+ ['p','Cutoff: open, then face a button 3-bet',[['rfi-100-co',['raise'],'You raise and the button 3-bets.'],['co-100-vbtn3b']]],
+ ['p','Small blind: limp, then face a raise (100bb)',[['sb-100-rfi',['limp'],'You limp and the big blind raises.'],['sb-100-viso']]],
+ ['p','Small blind: limp, then face a raise (40bb)',[['sb-40-rfi',['limp'],'You limp and the big blind raises.'],['sb-40-viso']]]
+];
+var KINDS=[['all','All hands'],['c','You bet the flop first'],['d','Defending the big blind'],['t','3-bet pots'],['p','Preflop, then a 3-bet or raise']];
+function freq(s,h,as){return as.reduce(function(t,a){var i=s.a.indexOf(a);return t+(i>=0?s.h[h][i]:0)},0)}
+function reach(l){
+ var st=l[2],f=P.byId[st[0][0]];
+ return Object.keys(f.h).filter(function(h){return st.every(function(x){var s=P.byId[x[0]];return s&&s.h[h]&&P.top(s.h[h])>0&&(!x[1]||freq(s,h,x[1])>=20)})});
+}
+function isBet(a){return /^b\d+$|^allin$/.test(a)}
+function gradeS(s,h,i){
+ var v=s.h[h],g=P.grade(v,i);
+ if(g[1]<.75&&isBet(s.a[i])&&s.a.filter(isBet).length>1){var b=s.a.reduce(function(t,a,j){return t+(isBet(a)?v[j]:0)},0);if(b>=60)return['cor',.75,'Right idea, other size']}
+ return g;
+}
+/* ---------- play a hand ---------- */
+var H=null,kind='all';
+function newHand(){
+ var L=LINES.filter(function(l){return kind==='all'||l[0]===kind});
+ for(var n=0;n<50;n++){var l=P.pick(L),hs=reach(l);if(!hs.length)continue;
+  var last=P.byId[l[2][l[2].length-1][0]],mix=hs.filter(function(h){return l[2].some(function(x){return P.top(P.byId[x[0]].h[h])<90})}),h=P.pick(mix.length&&Math.random()<.6?mix:hs),c=P.deal(h,last.b||'');if(!c)continue;
+  H={l:l,h:h,c:c,i:0,ans:[],show:false};break}
+ drawHand();
+}
+var NM={flop:'Flop',turn:'Turn',river:'River'};
+function street(s){return s.src==='pre'?'Preflop':['','','','Flop','Turn','River'][s.b.split(' ').length]}
+function drawHand(){
+ var st=H.l[2],x=st[H.i],s=P.byId[x[0]],a=H.ans[H.i];
+ var h='<div class="sel"><label>Hands<select id="kind">'+KINDS.map(function(k){return '<option value="'+k[0]+'"'+(k[0]===kind?' selected':'')+'>'+k[1]+'</option>'}).join('')+'</select></label></div>';
+ if(!x||H.end){h+=report();V.innerHTML=h;wire();return}
+ h+='<div class="spot"><div class="panel"><div class="meta"><span class="pill src">'+street(s)+'</span><span class="pill">'+s.st+'bb</span><span class="pill">Decision '+(H.i+1)+' of '+st.length+'</span></div>'+P.felt(H.c,s.b,'Your hand \u00b7 '+s.pos)+'<p class="prompt">'+esc(s.p)+'</p><div class="acts" id="acts">'+s.a.map(function(ac,j){return '<button type="button" data-j="'+j+'" style="--c:'+(ac==='fold'?'var(--dim)':s.c[j])+'"'+(a?' disabled':'')+(a&&a.j===j?' class="pick"':'')+'>'+esc(s.l[j])+(a?'<span class="f">'+s.h[H.h][j]+'%</span>':'<kbd>'+(j+1)+'</kbd>')+'</button>'}).join('')+'</div></div><div class="panel">';
+ if(a){h+='<div class="grade"><span class="badge '+a.g[0]+'">'+a.g[2]+'</span></div>'+P.bar(s,s.h[H.h]);
+  if(x[2])h+='<p class="why"><b>The hand goes on:</b> '+esc(x[2])+(x[1].indexOf(s.a[a.j])<0?' <span style="color:var(--dim)">(You chose '+esc(s.l[a.j].toLowerCase())+'. The sim follows this line anyway.)</span>':'')+'</p>';
+  h+='<div class="nav" style="margin:0 0 14px"><button class="btn pri" id="next" type="button">'+(H.i+1<st.length?'Next street':'Hand report')+' &rarr;</button></div>'+P.grid(s,H.h)+P.key(s);
+ }else h+='<div class="placeholder">'+(H.i?'Same hand, next decision. What now?':'Play the hand one decision at a time. You get a grade on each street and a report at the end.')+'</div>';
+ V.innerHTML=h+'</div></div>';wire();
+}
+function report(){
+ var pts=0,h='';H.l[2].forEach(function(x,i){var s=P.byId[x[0]],a=H.ans[i];pts+=a.g[1];h+='<li><span class="badge '+a.g[0]+'">'+a.g[2]+'</span><span class="n"><b>'+street(s)+'</b>: you chose '+esc(s.l[a.j].toLowerCase())+'<small>Solver: '+esc(P.freqText(s,s.h[H.h]))+'</small></span><a class="btn" href="'+(s.src==='pre'?'preflop':'postflop')+'.html#only-'+s.id+'">Drill</a></li>'});
+ return '<div class="sumtop"><div><b>'+Math.round(100*pts/H.ans.length)+'%</b><span>this hand</span></div><div><b>'+D.hands+'</b><span>hands played</span></div></div><div class="panel"><h2>'+esc(H.l[1])+'</h2><div class="cards" style="margin:0 0 12px">'+H.c.map(P.card).join('')+'</div><ul class="log">'+h+'</ul><div class="nav"><button class="btn pri" id="again" type="button">Next hand &rarr;</button></div><p class="small">Frequencies cover every suit combination of the hand together, so a specific flush draw or blocker can shift the best play.</p></div>';
+}
+function wire(){
+ if($('kind'))$('kind').onchange=function(){kind=this.value;newHand()};
+ if($('next'))$('next').onclick=function(){if(H.i+1<H.l[2].length)H.i++;else{H.end=true;D.hands++;P.save()}drawHand();window.scrollTo(0,0)};
+ if($('again'))$('again').onclick=newHand;
+}
+function act(j){
+ if(mode==='hand'){if(!H||H.end||H.ans[H.i])return;var s=P.byId[H.l[2][H.i][0]],g=gradeS(s,H.h,j);H.ans[H.i]={j:j,g:g};P.count(g[1]>=.75);drawHand()}
+ else if(mode==='survival')survAns(j);
+ else if(mode==='short')shortAns(j);
+}
+/* ---------- survival ---------- */
+var LV=[100,60,40,30,20,15],PER=5,R=null;
+function survIntro(){R=null;V.innerHTML='<div class="panel" style="max-width:620px"><h2>Survival run</h2><p class="lead">Thirty preflop hands while your stack shrinks from 100bb to 15bb, five hands per level. Three mistakes and you\u2019re out. An inaccuracy costs nothing.</p><div class="bigstat"><span><b>'+D.surv+'/30</b>best run</span></div><button class="btn pri" id="go" type="button">Start the run</button></div>';$('go').onclick=function(){R={n:0,life:3,used:{},log:[]};survNext()}}
+function survNext(){
+ var st=LV[Math.floor(R.n/PER)],L=P.list.filter(function(s){return s.src==='pre'&&s.st===st&&s.a.length>1});
+ for(;;){var s=P.pick(L),hs=Object.keys(s.h).filter(function(h){return P.top(s.h[h])>=55}),nr=hs.filter(function(h){return P.near(s,h)}),h=P.pick(nr.length&&Math.random()<.75?nr:hs);if(!h||R.used[s.id+h])continue;R.used[s.id+h]=1;R.s=s;R.h=h;R.c=P.deal(h,'');R.a=null;break}
+ survDraw();
+}
+function survDraw(){
+ var s=R.s,a=R.a,h='<div class="spot"><div class="panel"><div class="bigstat" style="align-items:center"><span class="hearts" aria-label="'+R.life+' lives left">'+'\u2665'.repeat(R.life)+'<s>'+'\u2665'.repeat(3-R.life)+'</s></span><span><b>'+s.st+'bb</b>level</span><span><b>'+(R.n+(a?0:1))+'/30</b>hand</span></div>'+P.felt(R.c,'','Your hand \u00b7 '+s.pos)+'<p class="prompt">'+(/^gto/.test(s.id)?'Solver version, limps allowed. ':'')+esc(s.p)+'</p><div class="acts" id="acts">'+s.a.map(function(ac,j){return '<button type="button" data-j="'+j+'" style="--c:'+(ac==='fold'?'var(--dim)':s.c[j])+'"'+(a?' disabled':'')+(a&&a.j===j?' class="pick"':'')+'>'+esc(s.l[j])+(a?'<span class="f">'+s.h[R.h][j]+'%</span>':'<kbd>'+(j+1)+'</kbd>')+'</button>'}).join('')+'</div></div><div class="panel">';
+ if(a)h+='<div class="grade"><span class="badge '+a.g[0]+'">'+a.g[2]+'</span><p>'+(a.g[0]==='mist'?'That costs a life.':'')+'</p></div>'+P.bar(s,s.h[R.h])+'<div class="nav" style="margin:0 0 14px"><button class="btn pri" id="next" type="button">'+(R.life&&R.n<30?'Next hand':'See the run')+' &rarr;</button></div>'+P.grid(s,R.h)+P.key(s);
+ else h+='<div class="placeholder">'+(R.n%PER===0&&R.n?'New level: '+s.st+'bb. Ranges change, so think again.':'Pick your action.')+'</div>';
+ V.innerHTML=h+'</div></div>';if($('next'))$('next').onclick=function(){if(R.life&&R.n<30)survNext();else survEnd();window.scrollTo(0,0)};
+}
+function survAns(j){if(!R||R.a)return;var g=P.grade(R.s.h[R.h],j);R.a={j:j,g:g};R.n++;if(g[0]==='mist'){R.life--;R.log.push([R.s,R.h,j])}P.count(g[1]>=.75);survDraw()}
+function survEnd(){
+ var got=R.life?30:R.n-1,best=got>D.surv;if(best){D.surv=got;P.save()}
+ V.innerHTML='<div class="sumtop"><div><b>'+got+'/30</b><span>hands survived'+(best?', new best':'')+'</span></div><div><b>'+(R.life?R.life:0)+'</b><span>lives left</span></div><div><b>'+D.surv+'/30</b><span>best run</span></div></div><div class="panel"><h2>'+(R.life?'You made it through':'Out at '+R.s.st+'bb')+'</h2><ul class="log">'+R.log.map(function(x){return '<li><span class="n"><b>'+x[1]+'</b> \u00b7 '+esc(P.title(x[0]))+'<small>You chose '+esc(x[0].l[x[2]].toLowerCase())+'. Chart: '+esc(P.freqText(x[0],x[0].h[x[1]]))+'</small></span><a class="btn" href="preflop.html#only-'+x[0].id+'">Drill</a></li>'}).join('')+'</ul><button class="btn pri" id="go" type="button">Run again</button></div>';
+ R=null;$('go').onclick=function(){R={n:0,life:3,used:{},log:[]};survNext()};
+}
+/* ---------- shove or fold (computed equilibrium, not course charts) ---------- */
+var S=null,sk='both',NOTE='These ranges are computed for this site, not read from the course charts: a chip-EV equilibrium for eight players with a 1bb total ante, one caller at most. Treat them as a close guide. Near a bubble or in bounty events the right range moves.';
+function evs(k,p,s){return PF[k][p+'-'+s]}
+function spotsShort(){var o=[];PF.pos.forEach(function(p,i){PF.stacks.forEach(function(s){if(i<4&&s<6)return;if(sk!=='call')o.push(['shove',p,s]);if(sk!=='shove')o.push(['call',p,s])})});return o}
+function txt(k,p,s){return k==='shove'?(p==='SB'?'It folds to you in the small blind.':'It folds to you '+(p==='BTN'?'on':'in')+' the '+PN[p]+'.')+' You have '+s+'bb.':(p==='SB'?'The small blind':'The '+PN[p])+' shoves '+s+'bb and it folds to you in the big blind.'}
+var PN={'UTG':'first seat (UTG)','UTG+1':'second seat (UTG+1)','LJ':'lojack','HJ':'hijack','CO':'cutoff','BTN':'button','SB':'small blind'};
+function shortNext(){
+ var x=P.pick(spotsShort()),e=evs(x[0],x[1],x[2]),idx=PF.classes.map(function(_,i){return i}),m=idx.filter(function(i){var a=Math.abs(e[i]);return a>=8&&a<=90}),i=P.pick(m.length&&Math.random()<.8?m:idx);
+ S={x:x,e:e,i:i,h:PF.classes[i],c:P.deal(PF.classes[i],''),a:null};shortDraw();
+}
+function evGrid(e,k,me){var m={};PF.classes.forEach(function(h,i){m[h]=e[i]});
+ return '<div class="grid">'+P.ALL.map(function(h){var v=m[h],o=Math.min(100,35+Math.abs(v)*.8);return '<div class="cell'+(h===me?' me':'')+'" title="'+h+': '+(v>0?'+':'')+(v/100).toFixed(2)+'bb compared with folding">'+(v>0?'<i style="width:100%;background:'+(k==='shove'?'var(--bad)':'var(--ok)')+';opacity:'+(o/100)+'"></i>':'<i style="width:100%;background:var(--fold)"></i>')+'<span>'+h+'</span></div>'}).join('')+'</div><div class="key"><span><i style="background:'+(k==='shove'?'var(--bad)':'var(--ok)')+'"></i>'+(k==='shove'?'Shove':'Call')+' (paler means closer)</span><span><i style="background:var(--fold)"></i>Fold</span></div>'}
+function wide(e){var c=0;PF.classes.forEach(function(h,i){if(e[i]>0)c+=P.combos(h)});return Math.round(100*c/1326)}
+function shortDraw(){
+ var x=S.x,a=S.a,v=S.e[S.i]/100,yes=x[0]==='shove'?'Shove':'Call',f=D.sf;
+ var h='<div class="sel"><label>Practise<select id="sk"><option value="both">Shoving and calling</option><option value="shove">Shoving first in</option><option value="call">Calling in the big blind</option></select></label></div><div class="spot"><div class="panel"><div class="meta"><span class="pill src">'+(x[0]==='shove'?'First in':'Big blind')+'</span><span class="pill">'+x[2]+'bb</span></div>'+P.felt(S.c,'','Your hand \u00b7 '+(x[0]==='shove'?x[1]:'BB'))+'<p class="prompt">'+txt.apply(null,x)+'</p><div class="acts" id="acts"><button type="button" data-j="0" style="--c:var(--dim)"'+(a?' disabled'+(a.j===0?' class="pick"':''):'')+'>Fold<kbd>1</kbd></button><button type="button" data-j="1" style="--c:'+(x[0]==='shove'?'var(--bad)':'var(--ok)')+'"'+(a?' disabled'+(a.j===1?' class="pick"':''):'')+'>'+yes+'<kbd>2</kbd></button></div></div><div class="panel">';
+ if(a){h+='<div class="grade"><span class="badge '+a.g[0]+'">'+a.g[1]+'</span><p>'+yes+' is '+(v>=0?'+':'\u2212')+Math.abs(v).toFixed(2)+'bb compared with folding.</p></div><p class="why">'+(x[0]==='shove'?'Shove':'Call')+' about '+wide(S.e)+'% of hands here.'+(a.loss?' This one cost '+a.loss.toFixed(2)+'bb.':'')+'</p><div class="nav" style="margin:0 0 14px"><button class="btn pri" id="next" type="button">Next hand &rarr;</button></div>'+evGrid(S.e,x[0],S.h);
+ }else h+='<div class="placeholder">Fold, or put it all in?</div>';
+ h+='</div></div><div class="bigstat" style="margin-top:16px"><span><b>'+f.n+'</b>hands</span><span><b>'+(f.n?Math.round(100*f.ok/f.n):0)+'%</b>right</span><span><b>'+(f.n?(100*f.loss/f.n).toFixed(1):'0.0')+'bb</b>lost per 100 hands</span></div><p class="small">'+NOTE+'</p>';
+ V.innerHTML=h;$('sk').value=sk;$('sk').onchange=function(){sk=this.value;shortNext()};if($('next'))$('next').onclick=shortNext;
+}
+function shortAns(j){
+ if(!S||S.a||j>1)return;var v=S.e[S.i]/100,ok=(v>0)===(j===1),close=Math.abs(v)<.1,loss=ok?0:Math.abs(v);
+ S.a={j:j,loss:loss,g:ok?['best','Right']:close?['cor','Close, either is fine']:loss<.3?['inacc','Small mistake']:['mist','Mistake']};
+ D.sf.n++;if(ok||close)D.sf.ok++;D.sf.loss+=loss;P.count(ok||close);shortDraw();
+}
+var cp='BTN',cs=10,ck='shove';
+function shortCharts(){
+ var e=evs(ck,cp,cs);
+ V.innerHTML='<div class="sel"><label>Action<select id="ck"><option value="shove">Shoving first in</option><option value="call">Big blind calling a shove</option></select></label><label>Shover<select id="cp">'+PF.pos.map(function(p){return '<option>'+p+'</option>'}).join('')+'</select></label><label>Stack<select id="cs">'+PF.stacks.map(function(s){return '<option value="'+s+'">'+s+'bb</option>'}).join('')+'</select></label></div><div class="spot"><div class="panel">'+evGrid(e,ck)+'</div><div class="panel"><h2>'+(ck==='shove'?cp+' shoves ':'Big blind calls ')+wide(e)+'% at '+cs+'bb</h2><p class="why">'+txt(ck,cp,cs)+' Hover or tap a hand to see how much it gains or loses compared with folding.</p><p id="ci" class="prompt"></p>'+(cs<6&&PF.pos.indexOf(cp)<4?'<p class="small">Early seats at 5bb are the least exact, because the model only allows one caller.</p>':'')+'<p class="small">'+NOTE+'</p></div></div>';
+ $('ck').value=ck;$('cp').value=cp;$('cs').value=cs;['ck','cp','cs'].forEach(function(i){$(i).onchange=function(){ck=$('ck').value;cp=$('cp').value;cs=+$('cs').value;shortCharts()}});
+ V.querySelector('.grid').onclick=function(ev){var c=ev.target.closest('.cell');if(c)$('ci').textContent=c.title};
+}
+/* ---------- routing ---------- */
+var MODES=[['hand','Play a hand'],['survival','Survival run'],['short','Shove or fold'],['shortcharts','Shove charts']],mode='hand';
+function route(){mode=location.hash.slice(1);if(!MODES.some(function(x){return x[0]===mode}))mode='hand';P.modes($('modes'),MODES,mode);
+ if(mode==='hand')newHand();else if(mode==='survival')survIntro();else if(mode==='short')shortNext();else shortCharts()}
+V.addEventListener('click',function(e){var b=e.target.closest('#acts button');if(b&&!b.disabled)act(+b.dataset.j)});
+addEventListener('keydown',function(e){if(e.target.closest('input,select,textarea,.sh-pal')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(/^[1-9]$/.test(e.key)&&$('acts')){var b=$('acts').children[+e.key-1];if(b&&!b.disabled)act(+e.key-1)}
+ else if(e.key==='Enter'&&!e.target.closest('button,a')){var n=$('next')||$('again')||$('go');if(n){e.preventDefault();n.click()}}});
+window.__sims={LINES:LINES,reach:reach};
+Promise.all([P.load(),fetch('pushfold.json').then(function(r){return r.json()})]).then(function(x){PF=x[1];addEventListener('hashchange',route);route()}).catch(function(e){console.error(e);P.fail(V)});
+})();
+
+</script>
+</body>
+</html>

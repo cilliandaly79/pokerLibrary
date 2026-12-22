@@ -82,3 +82,8 @@
 .sh-k.k-lesson{color:#3fbf73;background:color-mix(in srgb,#38a865 16%,transparent)}
 .sh-none{padding:22px 14px;color:var(--dim);text-align:center}
 @media(prefers-reduced-motion:reduce){.sh-side,.sh-link{transition:none}}
+/* quiz link at the end of lesson pages */
+.sh-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;max-width:1080px;margin:28px auto;padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);width:calc(100% - 36px)}
+.sh-more b{display:block;font-size:18px}.sh-more span{color:var(--dim);font-size:15px}
+.sh-more a{display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:var(--sh-acc);color:#fff;font-weight:700;text-decoration:none}
+.sh-k.k-game{color:#d9a800;background:color-mix(in srgb,#f2c200 16%,transparent)}

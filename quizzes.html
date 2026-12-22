@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Quiz games · Poker training</title>
+<meta name="description" content="Unlimited poker quiz questions made from the charts: mixed quiz, range painting, speed round and poker math.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="shell.css">
+<script src="shell.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Quiz games</h1></div>
+  <nav class="modes" id="modes" aria-label="Quiz games modes"></nav>
+  <div id="view" aria-live="polite"></div>
+</main>
+<script src="practice.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},V=$('view'),D=P.D,esc=P.esc;
+var TOPICS=[['all','Everything'],['pre','All preflop'],['post','All postflop'],['fundamentals','Preflop fundamentals'],['blinds','Defending the blinds'],['position','Playing in position'],['f3b','Facing 3-bets'],['mw','Multiway pots'],['flop','The flop'],['turn','The turn'],['river','The river'],['tbp','3-bet pots'],['icm','ICM'],['math','Poker math']];
+var TN={};TOPICS.forEach(function(t){TN[t[0]]=t[1]});
+var PRE=['fundamentals','blinds','position','f3b','mw'],POST=['flop','turn','river','tbp','mw'];
+function inTopic(co,t,src){return t==='all'||(t==='pre'?(src?src==='pre':PRE.indexOf(co)>=0&&co!=='mw'):t==='post'?(src?src==='post':POST.indexOf(co)>=0&&co!=='mw'):co===t)}
+/* Concept questions: [topic, question, options, right index, why]. Based on the lesson pages. */
+var BANK=[
+['fundamentals','Why do small pairs like 44 lose value as stacks get shorter?',['Sets win smaller pots when stacks are short','It gets dominated by suited connectors','It blocks your opponents\u2019 folds'],0,'Small pairs want deep stacks: the payoff when they hit a set shrinks with the stack.'],
+['fundamentals','Which hand type gains the most value as stacks get short?',['Suited connectors','High cards like Ax and Kx','Small pairs'],1,'Short stacks reward high cards and blockers. Top pair is often good enough to get it in.'],
+['fundamentals','You are in the small blind at 100bb and it folds to you. What does the chart do with most hands?',['Raise','Limp','Fold'],1,'The chart limps about 86% of all hands and raises only a small slice.'],
+['fundamentals','At 15bb the solver button mixes three ways to play. Which ones?',['Raise, limp and shove','Only shove','Raise and limp only'],0,'It uses min-raises, limps and open shoves. The simple chart drops the limps to make it playable.'],
+['fundamentals','Why is A7o a useful short-stack raise-fold hand?',['It flops well','It blocks AA and AK','It is a favourite against most calls'],1,'Holding an ace cuts the combos of AA and AK that can shove on you.'],
+['fundamentals','When should you stop mixing and just pick one play?',['When one option is clearly better','Never, always mix','Only in early position'],0,'Mixing only makes sense between options that are close in EV.'],
+['blinds','At 100bb vs a middle position open, 92s calls and A2o folds in the big blind. Why?',['92s has more raw equity','The suited hand plays better after the flop','A2o blocks his bluffs'],1,'A2o has more raw equity but realises less of it. Playability wins deep.'],
+['blinds','Why does the small blind play tighter than the big blind against the same open?',['Worse price and a player still behind','The small blind has position','The opener is always stronger'],0,'You pay more to call, you don\u2019t close the action, and the big blind can squeeze.'],
+['blinds','The opener makes it 3bb instead of 2.25bb. What happens to your big blind defence?',['Call more','Fold more, 3-bet a bit less','Nothing changes'],1,'A bigger open gives you a worse price: the chart goes from folding about 45% to about 59%.'],
+['blinds','You are 20bb deep in the big blind facing a button open. What does your 3-bet look like?',['Small 3-bet','All-in','You never 3-bet'],1,'At 20bb it is shove, call or fold. About a fifth of hands go all-in.'],
+['blinds','100bb in the big blind, A9o calls a middle position open every time. Now early position opens and middle position calls. What does the chart do with A9o?',['Call, the price is better','Fold: equity drops more than the price improves'],1,'You need about 6 points less equity but lose 12 to 13 points against two stronger ranges.'],
+['blinds','You want a 3-bet bluff in the big blind against a button min-raise. Better candidate?',['A4s','A9s'],0,'His folds are full of 8x and 9x. A9s blocks them, A4s doesn\u2019t.'],
+['position','At 20bb in the hijack you flat AA against an early open. What are you hoping for?',['A cheap flop','A shove from someone behind','To see if he has kings'],1,'Flatting aces and kings invites reshoves and protects the rest of your calls.'],
+['position','Which mistake is most common on the button facing a cutoff open?',['Calling too wide','Folding too much','3-betting too much'],1,'You always have position, so many more hands can continue than most people think.'],
+['position','A calling station opens the cutoff. How should your button 3-bets change?',['More bluffs','Linear from the top, for value','No 3-bets'],1,'Bluffs need folds. Against someone who calls, 3-bet strong hands from the top down.'],
+['position','Why are suited connectors overrated as overcalls against two strong ranges?',['They are often dominated by better straights and flushes','They never flop draws','They can\u2019t be played in position'],0,'Hands like JTs make the bigger straight or flush. Prefer pairs, suited aces and suited broadways.'],
+['position','The opener folds a lot to shoves at 20bb. What do you do with your jamming range?',['Tighten it slightly','Widen it a lot','Keep it the same'],1,'Extra fold equity makes many more jams profitable.'],
+['f3b','Your opponent 3-bets very small. How should you respond?',['Call wider','Fold more','Only 4-bet or fold'],0,'A small size gives you a better price, and most players still don\u2019t continue enough.'],
+['f3b','At 30bb, why do AA and KK often just call a 3-bet?',['Jamming folds out too much','They are behind his range','To save chips'],0,'You want his weaker hands to stay in the pot.'],
+['f3b','Out of position against a 3-bet, compared with in position, you should:',['Call more, 4-bet less','Fold a bit more, 4-bet a bit more','Play exactly the same'],1,'You realise less equity by calling. 4-betting lowers the SPR and shrinks his positional edge.'],
+['f3b','A very tight player 3-bets you. What do JJ and QQ do?',['4-bet for value','Play passively','Always fold'],1,'Against a tight range only the very top is a 4-bet for value.'],
+['f3b','Which two things raise how much of your equity you realise?',['Position and playability','Bet size and table image','Blockers and stack size'],0,'Being in position and holding hands that flop well both help you reach showdown.'],
+['mw','6.3 to 1 odds in the big blind, four players. A9o has about 20% equity and needs 14%. What does the chart do?',['Call, easy price','Fold'],1,'You\u2019re out of position against three players and dominated when you hit. You can\u2019t realise the equity.'],
+['mw','What happens to your bluffing frequency when more players see the flop?',['It goes up','It goes down','It stays the same'],1,'More players means more strong hands against you, so fewer value bets and fewer bluffs.'],
+['mw','Four players on Q\u26668\u26636\u2663. Which hands like a small bet from the cutoff?',['Some 8x and 6x that want folds','Sets and overpairs','Every flush draw'],0,'Weak pairs gain from folding out equity. Many strong hands and draws check.'],
+['mw','What makes a hand good for a multiway pot?',['High raw equity','It can make the nuts','It blocks aces'],1,'Pairs, suited aces and strong suited hands win big when they hit.'],
+['flop','Which two things decide how you bet your range on a flop?',['Equity sets frequency, nut advantage sets size','Nut advantage sets frequency, equity sets size','Stack depth sets both'],0,'More equity means betting more often. More of the very strongest hands means betting bigger.'],
+['flop','You bet rarely on a board. What size usually goes with that?',['Small','Big'],1,'A low betting frequency is polarized, and polarized ranges want big sizes.'],
+['flop','A 6\u26605\u26664\u2663 flop, middle position raiser vs big blind. What does the raiser mostly do?',['Bet small with everything','Check','Overbet everything'],1,'Equity is close to even and the big blind has more straights, sets and two pair.'],
+['flop','You flat on the button and the raiser bets a small size into you. How do you build a raising range?',['Only the nuts','Strongest hands plus some weak ones','All medium pairs'],1,'Small bets come from wide ranges full of medium hands. A polarized raise attacks them.'],
+['flop','Which is the better flop bluff in a polarized range?',['A hand that can become very strong later','A medium pair with showdown value'],0,'Backdoor draws and overcards give you good turns to keep betting. Medium pairs would rather check.'],
+['turn','Flop 6\u26605\u26664\u2663 checks through and the turn is the 3\u2665. What does the big blind do?',['Check everything','Bet the whole range','Bet only straights'],1,'Almost every big blind hand connects with this card, so the whole range can bet.'],
+['turn','Same flop, checked through, but the turn is an ace. What does the big blind do now?',['Check almost everything','Bet everything small'],0,'The ace helps the button, who checked back plenty of ace-high hands.'],
+['turn','You bet A\u26609\u26668\u2660 and get called. Which turn is worst for you?',['K\u2666','6\u2660','2\u2663'],1,'The caller has many more flush draws, so a spade flips the equity his way.'],
+['turn','The solver bets rarely but overbets the turn. What does that tell you about its range?',['It has less equity but more of the nuts','It is ahead everywhere','It has no strong hands'],0,'That is the K\u2660T\u26664\u2663 3\u2665 spot: about 45% equity, but more of the strongest hands.'],
+['river','A river bet can only make money for value when it is called if:',['You win at least half the time you\u2019re called','You had the best hand on the flop','He folds half the time'],0,'With no cards to come, being called and losing more often than winning makes the bet worse than a check.'],
+['river','Picking a bluff-catcher, you\u2019d rather hold a card that:',['Blocks his value and leaves his bluffs alone','Blocks his bluffs','Makes your pair look stronger'],0,'You want his value hands to be less likely and his missed draws still possible.'],
+['river','The button checked back the turn on 6\u26605\u26664\u2663 J\u2666. The river is an ace. How often does the big blind bet?',['Almost never','About half the time','Always'],0,'The button checked back lots of Ax, so this is his best river.'],
+['tbp','You 3-bet from the small blind and get called. Which flop is best for you?',['K\u2660T\u26664\u2663','8\u26635\u26663\u2660'],0,'High boards hit the 3-bettor. Low boards suit the caller\u2019s pairs and suited connectors.'],
+['tbp','You 3-bet on the button, middle position calls, and the flop is A\u2660K\u2666Q\u2666. Simple plan?',['Check everything','Small bet with the whole range','Big bet with sets only'],1,'You have about 65% equity and the uncapped range. A quarter pot with everything works.'],
+['tbp','Facing a small c-bet in a 3-bet pot on K\u2660T\u26664\u2663, 77 has the raw equity to call. What does the solver do?',['Calls','Folds'],1,'It almost never improves and faces more bets. Poor playability makes it a fold.'],
+['tbp','SPR is 0.5 on the river and the card helps your range. What is the plan with your barrels?',['Shove the whole range','Give up most hands','Block bet'],0,'That is 8\u26635\u26663\u2660 9\u2660 Q\u2666: the queen hits the small blind\u2019s barrels and the shove is only half pot.'],
+['icm','Why does calling all-in on a bubble need more equity than the pot odds say?',['Chips you lose are worth more than chips you win','The blinds are higher','Opponents bluff more'],0,'That extra equity is the risk premium.'],
+['icm','Two short stacks are about to bust. Who should be most careful about calling a shove?',['The chip leader facing a tiny stack','A middle stack facing the chip leader','The shortest stack'],1,'The middle stack risks everything while others are close to locking in a pay jump for them.'],
+['icm','You have a big stack near the bubble. How should you play against middle stacks?',['Attack them, they have to fold a lot','Wait for premium hands','Avoid them'],0,'They carry a high risk premium against you, so pressure works.'],
+['icm','What does ICM leave out?',['Stack sizes','Payouts','Skill, position and future hands'],2,'ICM only knows stacks and prizes. Skill edges, seats and future spots need your judgement.']
+];
+
+/* ---------- question makers: each returns {topic,q,h,b,cards,opts,a,why,sid,me} or null ---------- */
+function opts(right,wrong,q){var o=P.shuffle([right].concat(wrong));q.opts=o;q.a=o.indexOf(right);return q}
+function sameActs(a,b){return a.a.join()===b.a.join()&&a.l.join()===b.l.join()}
+var G={
+ act:function(L){
+  var s=P.pick(L),hs=Object.keys(s.h).filter(function(h){return P.top(s.h[h])>=65}),cl=hs.filter(function(h){return P.near(s,h)});
+  if(!hs.length||s.a.length<2)return null;var h=P.pick(cl.length&&Math.random()<.85?cl:hs),v=s.h[h];
+  return{topic:s.co,q:pr(s)+' What is the main play?',cards:P.deal(h,s.b),b:s.b,pos:s.pos,opts:s.l.slice(),a:v.indexOf(P.top(v)),why:h+': '+P.freqText(s,v)+'.',sid:s.id,me:h};
+ },
+ odd:function(L){
+  var s=P.pick(L);
+  var c=P.shuffle(s.a.map(function(_,i){return i}));
+  for(var k=0;k<c.length;k++){var i=c[k],hs=Object.keys(s.h),yes=hs.filter(function(h){return s.h[h][i]>=85}),no=hs.filter(function(h){return s.h[h][i]<=5&&P.top(s.h[h])>=60});
+   if(!yes.length||no.length<3)continue;
+   var h=P.pick(yes.filter(function(x){return P.near(s,x)}).concat(yes.slice(0,1))),nn=no.filter(function(x){return P.near(s,x)});if(nn.length<3)nn=no;
+   return opts(h,P.shuffle(nn).slice(0,3),{topic:s.co,q:pr(s)+' Only one of these hands takes this line: <b>'+esc(s.l[i].toLowerCase())+'</b>. Which one?',b:s.b,why:h+': '+P.freqText(s,s.h[h])+'. The other three almost never take it.',sid:s.id,me:h});}
+  return null;
+ },
+ cmp:function(L){
+  L=L.filter(function(s){return s.src==='pre'&&s.a.indexOf('fold')>=0});if(L.length<2)return null;
+  for(var t=0;t<60;t++){var x=P.pick(L),y=P.pick(L);if(x===y||P.title(x)===P.title(y))continue;
+   var hs=Object.keys(x.h).filter(function(h){return y.h[h]&&(100-x.h[h][x.a.indexOf('fold')])-(100-y.h[h][y.a.indexOf('fold')])>=70&&P.top(x.h[h])>0&&P.top(y.h[h])>0});
+   if(!hs.length)continue;var h=P.pick(hs);
+   return opts(P.title(x),[P.title(y)],{topic:x.co,q:'In which spot do you continue with <b>'+h+'</b> far more often?',cards:P.deal(h,''),why:P.title(x)+': '+P.freqText(x,x.h[h])+'. '+P.title(y)+': '+P.freqText(y,y.h[h])+'.',sid:x.id,me:h});}
+  return null;
+ },
+ width:function(L){
+  L=L.filter(function(s){return s.src==='pre'&&s.full&&s.a.indexOf('fold')>=0});if(!L.length)return null;
+  var s=P.pick(L),f=s.a.indexOf('fold'),v=Math.round(100-P.share(s,function(x){return x[f]})),step=v<20?6:v<45?9:12,o=[],k=P.rnd(4);
+  for(var i=0;i<4;i++){var z=v+(i-k)*step;if(z<2||z>98)return G.width(L);o.push('About '+z+'%')}
+  return{topic:s.co,q:pr(s)+' How many of all hands do you <b>not fold</b>?',opts:o,a:k,why:'The chart continues with about '+v+'% of hands: '+s.l.map(function(l,i){return[l,Math.round(P.share(s,function(x){return x[i]}))]}).filter(function(x){return x[1]}).map(function(x){return x[0]+' '+x[1]+'%'}).join(', ')+'.',sid:s.id};
+ },
+ name:function(L){
+  L=L.filter(function(s){return s.src==='pre'&&s.full});if(L.length<3)return null;
+  var s=P.pick(L),o=P.list.filter(function(x){return x!==s&&x.src==='pre'&&x.full&&sameActs(x,s)&&P.title(x)!==P.title(s)&&dist(x,s)>9});
+  if(o.length<2)return null;
+  return opts(P.title(s),P.shuffle(o).slice(0,3).map(P.title),{topic:s.co,q:'Which spot does this chart belong to?',g:s.id,why:s.nt?esc(s.nt):'This is '+esc(P.title(s))+'.',sid:s.id});
+ },
+ cut:function(L){
+  L=L.filter(function(s){return s.src==='pre'&&s.full&&s.a.indexOf('fold')>=0});if(!L.length)return null;
+  for(var t=0;t<40;t++){var s=P.pick(L),f=s.a.indexOf('fold'),R=P.RANKS,F=P.pick([['pocket pair',R.split('').map(function(r){return r+r})]].concat([['A','o','offsuit ace'],['A','s','suited ace'],['K','s','suited king'],['K','o','offsuit king'],['Q','s','suited queen'],['Q','o','offsuit queen'],['J','s','suited jack']].map(function(x){return[x[2],R.slice(R.indexOf(x[0])+1).split('').map(function(r){return x[0]+r+x[1]})]})));
+   var c=F[1].map(function(h){return s.h[h]?100-s.h[h][f]:0}),m=0;while(m<c.length&&c[m]>=55)m++;
+   if(m<1||m>=c.length||c.slice(m).some(function(x){return x>35}))continue;
+   var lo=Math.max(0,Math.min(m-1-P.rnd(4),F[1].length-4)),o=F[1].slice(lo,lo+4);if(o.indexOf(F[1][m-1])<0||o.length<3)continue;
+   return{topic:s.co,q:pr(s)+' What is the <b>weakest '+F[0]+'</b> you still play most of the time?',opts:o,a:o.indexOf(F[1][m-1]),why:F[1][m-1]+' continues '+c[m-1]+'% of the time, '+F[1][m]+' only '+c[m]+'%.',sid:s.id,me:F[1][m-1]};}
+  return null;
+ },
+ plan:function(L){
+  L=L.filter(function(s){return s.src==='post'});if(!L.length)return null;
+  var s=P.pick(L),v=s.a.map(function(_,i){return P.share(s,function(x){return x[i]})}),t=P.top(v),i=v.indexOf(t);
+  if(v.some(function(x,j){return j!==i&&x>t-18}))return null;
+  return{topic:s.co,q:pr(s)+' Think of your <b>whole range</b>. What does it do most?',b:s.b,opts:s.l.slice(),a:i,why:'Across the range: '+s.l.map(function(l,j){return[l,Math.round(v[j])]}).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}).map(function(x){return x[0]+' '+x[1]+'%'}).join(', ')+'. Chart readings are within a few percent.',sid:s.id};
+ }
+};
+function pr(s){return (s.src==='pre'?s.st+'bb deep. ':'')+(/^gto/.test(s.id)?'Solver version, limps allowed. ':'')+esc(s.p)}
+function dist(a,b){var d=0;P.ALL.forEach(function(h){var x=a.h[h],y=b.h[h],m=0;x.forEach(function(v,i){m+=Math.abs(v-y[i])});d+=P.combos(h)*m/200});return 100*d/1326}
+/* maths: exact answers */
+function near4(v,step,fmt){var k=P.rnd(4),o=[];for(var i=0;i<4;i++)o.push(v+(i-k)*step);if(o[0]<=0)return near4(v,step,fmt);return{opts:o.map(fmt),a:k}}
+var pct=function(x){return x+'%'};
+var M=[
+ function(){var pot=P.pick([4,6,8,10,12,20,30]),f=P.pick([[1/3,'a third of the pot'],[.5,'half the pot'],[.75,'three quarters of the pot'],[1,'the full pot'],[1.25,'125% of the pot'],[1.5,'150% of the pot'],[2,'twice the pot']]),v=Math.round(100*f[0]/(1+2*f[0])),r=near4(v,5,pct);
+  return{q:'The river pot is '+pot+'bb and your opponent bets <b>'+f[1]+'</b>. How often must your call win to break even?',opts:r.opts,a:r.a,why:'Bet \u00f7 (pot + bet + call) = '+f[0].toFixed(2)+' \u00f7 '+(1+2*f[0]).toFixed(2)+' = about '+v+'%.'}},
+ function(){var f=P.pick([[1/3,'33%'],[.5,'50%'],[.75,'75%'],[1,'100%'],[1.5,'150%'],[2,'200%']]),v=Math.round(100*f[0]/(1+f[0])),r=near4(v,8,pct);
+  return{q:'You bluff the river for <b>'+f[1]+' of the pot</b> with no chance to win if called. How often must he fold for the bluff to break even?',opts:r.opts,a:r.a,why:'Bet \u00f7 (bet + pot) = '+f[0].toFixed(2)+' \u00f7 '+(1+f[0]).toFixed(2)+' = about '+v+'%.'}},
+ function(){var f=P.pick([[1/3,'33%'],[.5,'50%'],[.75,'75%'],[1,'100%'],[1.5,'150%']]),v=Math.round(100/(1+f[0])),r=near4(v,8,pct);if(P.top(r.opts.map(parseFloat))>99)return null;
+  return{q:'He bets <b>'+f[1]+' of the pot</b>. What is your minimum defence frequency, the share of your range that must continue so any two cards can\u2019t bluff at a profit?',opts:r.opts,a:r.a,why:'Pot \u00f7 (pot + bet) = 1 \u00f7 '+(1+f[0]).toFixed(2)+' = about '+v+'%. It\u2019s a guide: solvers often defend less out of position.'}},
+ function(){var x=P.pick([['AK (suited and offsuit)',16,'4 aces \u00d7 4 kings'],['a pocket pair like QQ',6,'4 queens make 6 pairs'],['AKs',4,'one per suit'],['AQo',12,'4 \u00d7 4 = 16, minus 4 suited'],['AK when you hold an ace',12,'3 aces \u00d7 4 kings'],['AA when you hold an ace',3,'3 aces left make 3 pairs'],['KK when a king is on the board',3,'3 kings left make 3 pairs'],['AK when you hold AK yourself',9,'3 aces \u00d7 3 kings']]);
+  return Object.assign({q:'How many combinations are there of <b>'+x[0]+'</b>?',why:x[2]+' = '+x[1]+'.'},(function(){var o=P.shuffle([3,4,6,8,9,12,16].filter(function(z){return z!==x[1]})).slice(0,3).concat(x[1]).sort(function(a,b){return a-b});return{opts:o.map(String),a:o.indexOf(x[1])}})())},
+ function(){var x=P.pick([['a flush draw',9],['an open-ended straight draw',8],['a gutshot',4],['two overcards (counting a pair as winning)',6],['a flush draw plus a gutshot',12],['a flush draw plus an open-ender',15]]),two=P.rnd(2),v=Math.round(100*(two?1-(47-x[1])*(46-x[1])/(47*46):x[1]/47)),r=near4(v,two?9:5,pct);
+  return{q:'You flop <b>'+x[0]+'</b>, '+x[1]+' outs. How often do you hit '+(two?'<b>by the river</b>':'<b>on the turn</b>')+'?',opts:r.opts,a:r.a,why:(two?'Rule of thumb: outs \u00d7 4 with two cards to come, a little less with many outs. Exact: ':'Rule of thumb: outs \u00d7 2, plus a bit. Exact: ')+v+'%.'}},
+ function(){var st=P.pick([20,30,40,60,100]),pot=P.pick([5,6,8,20]);if(st<=pot)return null;var v=Math.round(10*st/pot)/10,k=P.rnd(3),m=[.5,1,2],o=m.map(function(z){return (Math.round(10*v*z/m[k])/10)});
+  return{q:'The pot is '+pot+'bb on the flop and you have <b>'+st+'bb</b> behind. What is the stack-to-pot ratio?',opts:o.map(String),a:k,why:st+' \u00f7 '+pot+' = '+v+'. The lower the ratio, the lighter you can get all the chips in.'}},
+ function(){var o=P.pick([2,2.25,2.5,3]),call=o-1,pot=o+.5+1+1,v=Math.round(100*call/(pot+call)),r=near4(v,6,pct);
+  return{q:'The button opens to <b>'+o+'bb</b>, the small blind folds, and there is a 1bb ante. In the big blind, what raw equity do you need to call?',opts:r.opts,a:r.a,why:'You pay '+call+'bb to play for a final pot of '+(pot+call)+'bb: '+v+'%. Out of position you need a bit more in practice.'}}
+];
+G.math=function(){var q=P.pick(M)();if(q)q.topic='math';return q};
+function icmEq(st,pay){var n=st.length,e=st.map(function(){return 0});(function go(left,p,k){if(k>=pay.length)return;var T=left.reduce(function(s,i){return s+st[i]},0);left.forEach(function(i){var q=p*st[i]/T;e[i]+=q*pay[k];go(left.filter(function(j){return j!==i}),q,k+1)})})(st.map(function(_,i){return i}),1,0);return e}
+G.icm=function(){
+ var st=P.shuffle(P.pick([[5000,3000,1500,500],[6000,2000,1500,500],[4000,3000,2000,1000],[7000,1500,1000,500],[4500,4500,500,500]])),pay=[50,30,20],e=icmEq(st,pay),T=10000,i=P.rnd(4),v=Math.round(e[i]*10)/10,ch=Math.round(100*st[i]/T);
+ if(P.rnd(2)){var big=v>ch+1,sm=v<ch-1;if(!big&&!sm)return null;return{topic:'icm',q:'Four left, prizes are 50%, 30% and 20% of the pool. Stacks: <b>'+st.join(' / ')+'</b>. Is the '+st[i]+' stack worth more or less than its '+ch+'% share of the chips?',opts:['More than '+ch+'%','Less than '+ch+'%'],a:big?0:1,why:'ICM says '+v+'% of the prize pool. Short stacks are worth more than their chips, big stacks less.'}}
+ var r=near4(Math.round(v),7,pct);return{topic:'icm',q:'Four left, prizes are 50%, 30% and 20% of the pool. Stacks: <b>'+st.join(' / ')+'</b>. Roughly what share of the prize pool is the '+st[i]+' stack worth?',opts:r.opts,a:r.a,why:'ICM (Malmuth-Harville) gives '+v+'%, compared with '+ch+'% of the chips.'};
+};
+G.idea=function(L,t){var B=BANK.filter(function(b){return inTopic(b[0],t)});if(!B.length)return null;var b=P.pick(B);return opts(b[2][b[3]],b[2].filter(function(_,i){return i!==b[3]}),{topic:b[0],q:b[1],why:b[4]})};
+var W={act:3,odd:3,cmp:2,width:1,name:1,cut:2,plan:2,idea:3,math:2,icm:1};
+function make(t,seen){
+ var L=P.list.filter(function(s){return inTopic(s.co,t,s.src)}),ks=[];
+ Object.keys(W).forEach(function(k){if(k==='math'&&t!=='math'&&t!=='all')return;if(k==='icm'&&t!=='icm'&&t!=='all')return;if((t==='math'&&k!=='math')||(t==='icm'&&k!=='icm'&&k!=='idea'))return;for(var i=0;i<W[k];i++)ks.push(k)});
+ for(var n=0;n<300;n++){var k=P.pick(ks);if(!L.length&&['math','icm','idea'].indexOf(k)<0)continue;var q=G[k](L,t);if(!q)continue;q.k=k;var id=q.q+'|'+(q.cards||'')+(q.g||'')+(k==='idea'?'':q.opts.join());if(seen[id])continue;seen[id]=1;return q}
+ return null;
+}
+window.__quiz={make:make,G:G,BANK:BANK};
+/* ---------- quiz screen ---------- */
+var topic='all',Q=[],cur=0,ans=[],review=false;
+function start(t){topic=TN[t]?t:'all';review=false;Q=[];ans=[];var seen={};for(var i=0;i<10;i++){var q=make(topic,seen);if(q)Q.push(q)}cur=0;show()}
+function startReview(){review=true;Q=P.shuffle(D.miss).slice(0,10);ans=[];cur=0;
+ if(!Q.length){V.innerHTML='<div class="panel placeholder"><div><h2>No misses waiting</h2><p>Questions you get wrong land here. Answer one right twice and it leaves the list.</p><a class="btn pri" href="#mix">Play a quiz</a></div></div>';return}show()}
+function picker(){return review?'<p class="lead">'+D.miss.length+' question'+(D.miss.length===1?'':'s')+' waiting. Get one right twice and it leaves the list.</p>':'<div class="sel"><label>Topic<select id="topic">'+TOPICS.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===topic?' selected':'')+'>'+t[1]+'</option>'}).join('')+'</select></label></div>'}
+function show(){
+ var q=Q[cur],a=ans[cur];if(!q){done();return}
+ var h=picker()+'<div class="spot"><div class="panel"><div class="meta"><span class="pill src">'+esc(TN[q.topic]||'')+'</span><span class="pill">Question '+(cur+1)+' of '+Q.length+'</span></div>';
+ if(q.cards||q.b)h+=P.felt(q.cards,q.b,'Your hand'+(q.pos?' \u00b7 '+q.pos:''));
+ h+='<p class="prompt">'+q.q+'</p>';if(q.g)h+=P.grid(P.byId[q.g])+P.key(P.byId[q.g])+'<div style="height:14px"></div>';
+ h+='<div class="opts" id="opts">'+q.opts.map(function(o,i){return '<button type="button" data-i="'+i+'"'+(a!=null?' disabled class="'+(i===q.a?'right':i===a?'wrong':'')+'"':'')+'><kbd>'+(i+1)+'</kbd>'+esc(o)+(a!=null&&i===q.a?'<span class="m">Right answer</span>':a===i?'<span class="m">Your pick</span>':'')+'</button>'}).join('')+'</div></div><div class="panel">';
+ if(a!=null){var s=q.sid&&P.byId[q.sid];h+='<div class="grade"><span class="badge '+(a===q.a?'best':'mist')+'">'+(a===q.a?'Right':'Not quite')+'</span></div><p class="why">'+q.why+'</p>';
+  if(s&&!q.g)h+=P.grid(s,q.me)+P.key(s)+'<p class="small">'+esc(P.title(s))+(q.me?'. '+q.me+' is outlined.':'.')+'</p>';
+  h+='<div class="nav"><button class="btn pri" id="next" type="button">'+(cur+1<Q.length?'Next question':'See results')+' &rarr;</button>'+(s?'<a class="btn" href="'+(s.src==='pre'?'preflop':'postflop')+'.html#only-'+s.id+'">Drill this spot</a>':'')+'</div>';
+ }else h+='<div class="placeholder">Pick an answer to see why it\u2019s right'+(q.sid?', with the full chart':'')+'.</div>';
+ V.innerHTML=h+'</div></div>';
+ if($('topic'))$('topic').onchange=function(){location.hash='quiz-'+this.value};
+ if($('next')){$('next').onclick=function(){cur++;show();window.scrollTo(0,0)}}
+}
+function answer(i){
+ if(ans[cur]!=null||!Q[cur])return;var q=Q[cur],ok=i===q.a;ans[cur]=i;
+ var T=D.topic[q.topic]||(D.topic[q.topic]={n:0,ok:0});T.n++;if(ok)T.ok++;
+ var at=-1;D.miss.forEach(function(m,j){if(m.q===q.q&&String(m.cards)===String(q.cards)&&m.why===q.why)at=j});
+ if(ok){if(at>=0){D.miss[at].r=(D.miss[at].r||0)+1;if(D.miss[at].r>=2)D.miss.splice(at,1)}}
+ else if(at>=0)D.miss[at].r=0;else{D.miss.unshift(Object.assign({},q,{r:0}));D.miss=D.miss.slice(0,60)}
+ P.count(ok);show();
+}
+function done(){
+ var ok=Q.filter(function(q,i){return ans[i]===q.a}).length,weak=Object.keys(D.topic).filter(function(t){return D.topic[t].n>=5}).sort(function(a,b){return D.topic[a].ok/D.topic[a].n-D.topic[b].ok/D.topic[b].n})[0];
+ V.innerHTML='<div class="sumtop"><div><b>'+ok+'/'+Q.length+'</b><span>right</span></div><div><b>'+Math.round(100*D.ok/Math.max(1,D.n))+'%</b><span>all-time</span></div><div><b>'+D.miss.length+'</b><span>misses to review</span></div></div><div class="panel"><h2>'+(review?'Review done':esc(TN[topic]))+'</h2><ul class="log">'+Q.map(function(q,i){return '<li><span class="badge '+(ans[i]===q.a?'best':'mist')+'">'+(ans[i]===q.a?'Right':'Missed')+'</span><span class="n">'+q.q+(q.me?' <b>'+q.me+'</b>':'')+'<small>'+esc(q.opts[q.a])+'</small></span></li>'}).join('')+'</ul>'+(weak&&D.topic[weak].ok/D.topic[weak].n<.85?'<p>Your weakest topic so far is <b>'+esc(TN[weak])+'</b> at '+Math.round(100*D.topic[weak].ok/D.topic[weak].n)+'%.</p>':'')+'<div class="nav"><button class="btn pri" type="button" id="again">'+(review?'Review more':'10 more')+' &rarr;</button>'+(D.miss.length&&!review?'<a class="btn" href="#review">Review my misses</a>':'')+(weak&&weak!==topic?'<a class="btn" href="#quiz-'+weak+'">Quiz '+esc(TN[weak])+'</a>':'')+'</div></div>';
+ $('again').onclick=function(){review?startReview():start(topic)};
+}
+/* ---------- paint the range ---------- */
+var pt=null;
+function paint(id){
+ var L=P.list.filter(function(s){return s.src==='pre'&&s.full&&s.a.indexOf('fold')>=0}),s=id&&P.byId[id]||P.pick(L);
+ pt={s:s,on:{},done:false};var f=s.a.indexOf('fold');
+ var groups={};L.forEach(function(x){(groups[x.g]=groups[x.g]||[]).push(x)});
+ V.innerHTML='<p class="lead">Mark every hand you would play in this spot, any way except folding. Click or drag. Then check it against the chart.</p><div class="sel"><label>Spot<select id="ps">'+Object.keys(groups).map(function(g){return '<optgroup label="'+esc(g)+'">'+groups[g].map(function(x){return '<option value="'+x.id+'"'+(x===s?' selected':'')+'>'+esc(P.title(x))+(D.paint[x.id]!=null?' \u00b7 best '+D.paint[x.id]+'%':'')+'</option>'}).join('')+'</optgroup>'}).join('')+'</select></label><button class="btn" id="prand" type="button">Random spot</button></div><div class="spot"><div class="panel"><p class="prompt"><b>'+s.st+'bb.</b> '+esc(s.p)+'</p><div class="grid paint" id="pg">'+P.ALL.map(function(h){return '<button type="button" class="cell" style="border:0;padding:0" data-h="'+h+'" aria-pressed="false" aria-label="'+h+'"><span>'+h+'</span></button>'}).join('')+'</div><div class="nav"><button class="btn pri" id="pc" type="button">Check my range</button><button class="btn" id="pz" type="button">Clear</button></div></div><div class="panel" id="pr"></div></div>';
+ var g=$('pg'),drag=null;
+ function set(b,v){if(!b||pt.done)return;var h=b.dataset.h;if(v)pt.on[h]=1;else delete pt.on[h];b.classList.toggle('pick',!!v);b.setAttribute('aria-pressed',!!v);side()}
+ function side(){var c=0;for(var h in pt.on)c+=P.combos(h);$('pr').innerHTML='<div class="bigstat"><span><b>'+(100*c/1326).toFixed(1)+'%</b>of hands marked</span></div><div class="placeholder">Your score and the real chart appear when you check.</div>'}
+ g.addEventListener('pointerdown',function(e){var b=e.target.closest('.cell');if(!b)return;e.preventDefault();b.focus();drag=!pt.on[b.dataset.h];set(b,drag)});
+ g.addEventListener('pointermove',function(e){if(drag===null)return;var el=document.elementFromPoint(e.clientX,e.clientY),b=el&&el.closest('#pg .cell');if(b&&!!pt.on[b.dataset.h]!==drag)set(b,drag)});
+ window.onpointerup=window.onpointercancel=function(){drag=null};
+ g.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){var b=e.target.closest('.cell');if(b){e.preventDefault();e.stopPropagation();set(b,!pt.on[b.dataset.h])}}});
+ $('ps').onchange=function(){paint(this.value)};$('prand').onclick=function(){paint()};$('pz').onclick=function(){paint(s.id)};
+ $('pc').onclick=function(){
+  if(pt.done)return;pt.done=true;var I=0,U=0,miss=[],ext=[],mine=0,real=0;
+  P.ALL.forEach(function(h){var t=(100-s.h[h][f])/100,p=pt.on[h]?1:0,c=P.combos(h);I+=c*Math.min(t,p);U+=c*Math.max(t,p);mine+=c*p;real+=c*t;var b=g.querySelector('[data-h="'+h+'"]');b.classList.remove('pick');if(p&&t>=.15)b.classList.add('k-ok');else if(p){b.classList.add('k-extra');ext.push(h)}else if(t>=.5){b.classList.add('k-miss');miss.push(h)}});
+  var sc=Math.round(100*I/U);if(D.paint[s.id]==null||sc>D.paint[s.id])D.paint[s.id]=sc;P.count(sc>=80);$('pc').disabled=true;$('pz').textContent='Try again';
+  $('pr').innerHTML='<div class="bigstat"><span><b>'+sc+'%</b>match</span><span><b>'+(100*mine/1326).toFixed(0)+'%</b>your range</span><span><b>'+(100*real/1326).toFixed(0)+'%</b>chart</span></div><div class="key" style="margin-bottom:12px"><span><i class="k-ok"></i>Right</span><span><i class="k-miss"></i>You missed</span><span><i class="k-extra"></i>Too loose</span></div>'+P.grid(s)+P.key(s)+'<p class="why" style="margin-top:12px">'+(miss.length?'Missed: '+miss.slice(0,14).join(', ')+(miss.length>14?' and more':'')+'. ':'')+(ext.length?'Too loose: '+ext.slice(0,14).join(', ')+(ext.length>14?' and more':'')+'. ':'')+(!miss.length&&!ext.length?'Clean sheet. ':'')+'</p>'+(s.nt?'<p class="small">'+esc(s.nt)+'</p>':'')+'<div class="nav"><button class="btn pri" type="button" id="pn">New spot &rarr;</button></div>';
+  $('pn').onclick=function(){paint()};
+ };
+ side();
+}
+/* ---------- speed round ---------- */
+var sp=null;
+function speedStop(){if(sp){clearInterval(sp.t);sp=null}}
+function speed(){
+ speedStop();
+ V.innerHTML='<div class="panel" style="max-width:560px"><h2>Fold or play?</h2><p class="lead">You get 60 seconds. Each hand has one clear answer in the charts. A wrong answer costs 3 seconds.</p><div class="bigstat"><span><b>'+D.speed+'</b>best score</span></div><button class="btn pri" id="go" type="button">Start</button><p class="small">Keys: 1 or left arrow for fold, 2 or right arrow for play.</p></div>';
+ $('go').onclick=function(){sp={end:Date.now()+60000,n:0,ok:0,log:[]};sp.t=setInterval(tick,100);nextSp()};
+}
+function nextSp(){
+ var L=P.list.filter(function(s){return s.src==='pre'&&s.a.indexOf('fold')>=0});
+ for(;;){var s=P.pick(L),f=s.a.indexOf('fold'),want=P.rnd(2),hs=Object.keys(s.h).filter(function(h){var x=s.h[h][f];return P.top(s.h[h])>0&&(want?x<=10:x>=90)}),nr=hs.filter(function(h){return P.near(s,h)});if(!hs.length)continue;sp.s=s;sp.h=P.pick(nr.length&&Math.random()<.7?nr:hs);sp.play=!!want;break}
+ V.innerHTML='<div class="panel" style="max-width:560px"><div class="timer"><i id="tb"></i></div><div class="bigstat"><span><b id="ts"></b>seconds</span><span><b>'+sp.ok+'</b>right</span></div>'+P.felt(P.deal(sp.h,''),'','Your hand \u00b7 '+sp.s.pos)+'<p class="prompt"><b>'+sp.s.st+'bb.</b> '+esc(sp.s.p)+'</p><div class="acts" id="fp"><button type="button" data-p="0" style="--c:var(--dim)">Fold<kbd>1</kbd></button><button type="button" data-p="1" style="--c:var(--acc)">Play<kbd>2</kbd></button></div><p class="small" id="spm">'+(sp.msg||'&nbsp;')+'</p></div>';tick();
+}
+function tick(){if(!sp)return;var l=(sp.end-Date.now())/1000;if(l<=0||!$('tb')){speedEnd();return}$('tb').style.width=Math.min(100,l/.6)+'%';$('ts').textContent=Math.ceil(l)}
+function speedAns(p){if(!sp||!sp.s)return;var ok=p===sp.play,s=sp.s;sp.n++;if(ok){sp.ok++;sp.msg='Right.'}else{sp.end-=3000;sp.log.push([s,sp.h]);sp.msg='No: '+sp.h+' is a '+(sp.play?'play':'fold')+' there.'}P.count(ok);nextSp()}
+function speedEnd(){
+ var r=sp;speedStop();if(!r||(!$('tb')))return;var best=r.ok>D.speed;if(best){D.speed=r.ok;P.save()}
+ V.innerHTML='<div class="sumtop"><div><b>'+r.ok+'</b><span>right'+(best?', new best':'')+'</span></div><div><b>'+(r.n?Math.round(100*r.ok/r.n):0)+'%</b><span>accuracy</span></div><div><b>'+D.speed+'</b><span>best score</span></div></div><div class="panel"><h2>'+(r.log.length?'The ones you missed':'No mistakes')+'</h2><ul class="log">'+r.log.map(function(x){return '<li><span class="n"><b>'+x[1]+'</b> \u00b7 '+esc(P.title(x[0]))+'<small>'+esc(P.freqText(x[0],x[0].h[x[1]]))+'</small></span><a class="btn" href="preflop.html#only-'+x[0].id+'">Drill</a></li>'}).join('')+'</ul><button class="btn pri" id="go" type="button">Play again</button></div>';
+ $('go').onclick=speed;
+}
+/* ---------- routing ---------- */
+var MODES=[['mix','Mixed quiz'],['paint','Paint the range'],['speed','Speed round'],['review','Review my misses']];
+function route(){var h=location.hash.slice(1),m=h.split('-')[0]==='quiz'?'mix':h;speedStop();if(!MODES.some(function(x){return x[0]===m}))m='mix';P.modes($('modes'),MODES,m);
+ if(m==='mix')start(h.indexOf('quiz-')===0?h.slice(5):'all');else if(m==='paint')paint();else if(m==='speed')speed();else startReview()}
+V.addEventListener('click',function(e){var b=e.target.closest('#opts button');if(b&&!b.disabled)answer(+b.dataset.i);b=e.target.closest('#fp button');if(b)speedAns(b.dataset.p==='1')});
+addEventListener('keydown',function(e){if(e.target.closest('input,select,textarea,.sh-pal')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(sp&&$('fp')){if(e.key==='1'||e.key==='ArrowLeft'){e.preventDefault();speedAns(false)}else if(e.key==='2'||e.key==='ArrowRight'){e.preventDefault();speedAns(true)}return}
+ if($('opts')&&/^[1-9]$/.test(e.key)){var b=$('opts').children[+e.key-1];if(b&&!b.disabled)answer(+e.key-1)}else if(e.key==='Enter'&&$('next')&&!e.target.closest('button,a')){e.preventDefault();$('next').click()}});
+P.load().then(function(){addEventListener('hashchange',route);route()}).catch(function(e){console.error(e);P.fail(V)});
+})();
+
+</script>
+</body>
+</html>

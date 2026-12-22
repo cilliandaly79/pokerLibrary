@@ -16,3 +16,5 @@ Static pages served with GitHub Pages at card-flip.app/poker (linked into the ca
 - `blinds.html`: defending the blinds lessons, charts and quizzes, with links that open each spot in the trainer (`preflop.html#only-<chart id>`, `#chart-<chart id>`, `#drill-blinds`).
 
 Quiz stats stay in your browser (localStorage). Nothing personal is stored in this repo.
+
+Practice pages: `quizzes.html` (generated quiz questions, range painting, speed round), `sims.html` (full-hand sims, survival run, short-stack shove or fold), `equity.html` (hand vs range simulator).

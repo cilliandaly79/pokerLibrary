@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Equity lab · Poker training</title>
+<meta name="description" content="Simulate a hand against any range from the charts and train your feel for equity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="shell.css">
+<script src="shell.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Equity lab</h1></div>
+  <nav class="modes" id="modes" aria-label="Equity lab modes"></nav>
+  <div id="view" aria-live="polite"></div>
+</main>
+<script src="practice.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},V=$('view'),D=P.D,esc=P.esc,RK='23456789TJQKA',SU='cdhs';
+/* ---------- 7-card evaluator: cards are 0..51 = rank*4+suit, higher score wins ---------- */
+var STR=new Uint8Array(8192);for(var m=0;m<8192;m++){for(var h=12;h>=4;h--)if((m>>(h-4)&31)===31){STR[m]=h+1;break}if(!STR[m]&&(m&0x100f)===0x100f)STR[m]=4}
+var BC=new Uint8Array(8192);for(m=1;m<8192;m++)BC[m]=BC[m>>1]+(m&1);
+function hi(x){return 31-Math.clz32(x)}
+function top(m,n){var r=0;while(n--){var b=hi(m);r=r<<4|b;m&=~(1<<b)}return r}
+var S4=new Int32Array(4),CN=new Uint8Array(13);
+function score(c){
+ S4.fill(0);CN.fill(0);var all=0,i,r;for(i=0;i<7;i++){r=c[i]>>2;S4[c[i]&3]|=1<<r;CN[r]++;all|=1<<r}
+ for(i=0;i<4;i++)if(BC[S4[i]]>=5){if(STR[S4[i]])return 8<<20|STR[S4[i]];return 5<<20|top(S4[i],5)}
+ var q=0,t=0,p=0,b,o;for(r=0;r<13;r++){if(CN[r]===4)q|=1<<r;else if(CN[r]===3)t|=1<<r;else if(CN[r]===2)p|=1<<r}
+ if(q){b=hi(q);return 7<<20|b<<4|top(all&~(1<<b),1)}
+ if(t){b=hi(t);o=(t&~(1<<b))|p;if(o)return 6<<20|b<<4|hi(o);if(STR[all])return 4<<20|STR[all];return 3<<20|b<<8|top(all&~(1<<b),2)}
+ if(STR[all])return 4<<20|STR[all];
+ if(p){b=hi(p);o=p&~(1<<b);if(o){var d=hi(o);return 2<<20|b<<8|d<<4|top(all&~(1<<b)&~(1<<d),1)}return 1<<20|b<<12|top(all&~(1<<b),3)}
+ return top(all,5);
+}
+function cid(x){return RK.indexOf(x[0])*4+SU.indexOf(x[1])}
+function classCombos(h){var a=RK.indexOf(h[0]),b=RK.indexOf(h[1]),o=[];for(var x=0;x<4;x++)for(var y=0;y<4;y++){if(h.length===2?x>=y:h[2]==='s'?x!==y:x===y)continue;o.push([a*4+x,b*4+y])}return o}
+/* a side is a list of [card,card,weight] */
+function fromRange(w,dead){var o=[];for(var h in w)if(w[h]>0)classCombos(h).forEach(function(c){if(dead.indexOf(c[0])<0&&dead.indexOf(c[1])<0)o.push([c[0],c[1],w[h]])});return o}
+function sampler(L){var t=0,cum=L.map(function(x){return t+=x[2]});return function(){var r=Math.random()*t,a=0,b=cum.length-1;while(a<b){var m=a+b>>1;if(cum[m]>r)b=m;else a=m+1}return L[a]}}
+function simulate(A,B,board,N){
+ var sa=sampler(A),sb=sampler(B),w=0,tie=0,n=0,tries=0,c1=new Uint8Array(7),c2=new Uint8Array(7),used=new Uint8Array(52),k=board.length;
+ while(n<N&&tries<N*50){tries++;var a=sa(),b=sb();if(a[0]===b[0]||a[0]===b[1]||a[1]===b[0]||a[1]===b[1])continue;
+  used.fill(0);used[a[0]]=used[a[1]]=used[b[0]]=used[b[1]]=1;for(var i=0;i<k;i++){used[board[i]]=1;c1[i+2]=c2[i+2]=board[i]}
+  for(i=k;i<5;){var d=Math.random()*52|0;if(used[d])continue;used[d]=1;c1[i+2]=c2[i+2]=d;i++}
+  c1[0]=a[0];c1[1]=a[1];c2[0]=b[0];c2[1]=b[1];var x=score(c1),y=score(c2);if(x>y)w++;else if(x===y)tie++;n++}
+ return n?{eq:100*(w+tie/2)/n,win:100*w/n,tie:100*tie/n,n:n}:null;
+}
+window.__eq={score:score,simulate:simulate,classCombos:classCombos,fromRange:fromRange,cid:cid};
+/* ---------- parsing ---------- */
+function cards(t){t=t.replace(/10/g,'T').replace(/[\s,]+/g,'');if(t.length%2)return null;var o=[];for(var i=0;i<t.length;i+=2){var x=t[i].toUpperCase()+t[i+1].toLowerCase();if(RK.indexOf(x[0])<0||SU.indexOf(x[1])<0||o.indexOf(x)>=0)return null;o.push(x)}return o}
+function hand(t){t=t.replace(/10/g,'T').replace(/\s+/g,'');var m=/^([2-9TJQKA])([2-9TJQKA])([so]?)$/i.exec(t);if(m){var a=m[1].toUpperCase(),b=m[2].toUpperCase();if(RK.indexOf(a)<RK.indexOf(b)){var z=a;a=b;b=z}if(a===b)return m[3]?null:[a+b];return m[3]?[a+b+m[3].toLowerCase()]:[a+b+'s',a+b+'o']}var c=cards(t);return c&&c.length===2?c:null}
+function weights(s,on){var w={};for(var h in s.h){var f=0;on.forEach(function(i){f+=s.h[h][i]});w[h]=f/100*(s.w&&s.w[h]!=null?s.w[h]:1)}return w}
+function wsize(w){var t=0;for(var h in w)t+=P.combos(h)*w[h];return 100*t/1326}
+/* ---------- simulator ---------- */
+var ST={A:{m:'hand',t:'AJo'},B:{m:'range',id:'rfi-15-btn',on:null},board:'',pot:'',bet:''};
+function defOn(s){var o=s.a.map(function(a,i){return a==='fold'||(s.src==='post'&&a==='check')?-1:i}).filter(function(i){return i>=0});return o}
+function side(k,nm){var x=ST[k],h='<fieldset><legend>'+nm+'</legend><div class="sel" style="margin:0"><label>Use<select data-k="'+k+'" data-f="m"><option value="hand"'+(x.m==='hand'?' selected':'')+'>A hand</option><option value="range"'+(x.m==='range'?' selected':'')+'>A range from the charts</option></select></label>';
+ if(x.m==='hand')return h+'<label>Hand<input type="text" data-k="'+k+'" data-f="t" value="'+esc(x.t||'')+'" size="8" autocomplete="off" placeholder="AJo or AhJd"></label></div></fieldset>';
+ var s=P.byId[x.id]||P.list[0];x.id=s.id;if(!x.on)x.on=defOn(s);var G={};P.list.forEach(function(p){(G[p.g]=G[p.g]||[]).push(p)});
+ return h+'<label style="flex:1 1 220px">Spot<select data-k="'+k+'" data-f="id" style="width:100%">'+Object.keys(G).map(function(g){return '<optgroup label="'+esc(g)+'">'+G[g].map(function(p){return '<option value="'+p.id+'"'+(p===s?' selected':'')+'>'+esc((p.b?p.b.replace(/([shdc])( |$)/g,function(_,u,z){return P.SUIT[u]+z})+': ':'')+P.title(p))+'</option>'}).join('')+'</optgroup>'}).join('')+'</select></label></div><div class="chk" role="group" aria-label="Hands that take these actions">'+s.l.map(function(l,i){return '<label><input type="checkbox" data-k="'+k+'" data-f="on" value="'+i+'"'+(x.on.indexOf(i)>=0?' checked':'')+'>'+esc(l)+'</label>'}).join('')+'</div><p class="small">'+s.pos+' hands that take the ticked actions: '+wsize(weights(s,x.on)).toFixed(1)+'% of all hands.</p></fieldset>';
+}
+function simPage(){
+ V.innerHTML='<p class="lead">Deal thousands of random boards and see who wins. Put a hand against another hand, or against any range from the charts.</p><div class="panel"><div class="two">'+side('A','You')+side('B','Opponent')+'</div><div class="sel" style="margin:16px 0 0"><label>Board (optional)<input type="text" id="bd" value="'+esc(ST.board)+'" size="14" autocomplete="off" placeholder="Ks Td 4c"></label><label>Pot before his bet<input type="number" id="pot" min="0" step="any" value="'+esc(ST.pot)+'" style="width:130px"></label><label>Amount to call<input type="number" id="bet" min="0" step="any" value="'+esc(ST.bet)+'" style="width:130px"></label><button class="btn pri" id="run" type="button">Run it</button></div><div id="out" style="margin-top:16px"></div></div>';
+ V.onchange=function(e){var k=e.target.dataset.k,f=e.target.dataset.f;if(!k)return;var x=ST[k];keep();
+  if(f==='on'){x.on=[].map.call(V.querySelectorAll('input[type=checkbox][data-k='+k+']:checked'),function(c){return +c.value})}
+  else if(f==='t'){x.t=e.target.value;return}
+  else{x[f]=e.target.value;if(f==='id'||f==='m'){x.on=null;if(f==='id'){var s=P.byId[x.id];ST.board=s.b||''}}}
+  simPage()};
+ $('run').onclick=run;['bd','pot','bet'].forEach(function(i){$(i).onkeydown=function(e){if(e.key==='Enter')run()}});
+}
+function keep(){ST.board=$('bd').value;ST.pot=$('pot').value;ST.bet=$('bet').value;[].forEach.call(V.querySelectorAll('input[data-f=t]'),function(i){ST[i.dataset.k].t=i.value})}
+function build(x,dead){
+ if(x.m==='range')return fromRange(weights(P.byId[x.id],x.on),dead);
+ var h=hand(x.t||'');if(!h)return null;if(h.length===2&&SU.indexOf(h[0][1])>=0&&RK.indexOf(h[0][1])<0){var c=h.map(cid);return dead.indexOf(c[0])<0&&dead.indexOf(c[1])<0?[[c[0],c[1],1]]:[]}
+ var w={};h.forEach(function(y){w[y]=1});return fromRange(w,dead);
+}
+function err(t){$('out').innerHTML='<p class="err">'+t+'</p>'}
+function run(){
+ keep();var b=ST.board.trim()?cards(ST.board):[];if(!b||[0,3,4,5].indexOf(b.length)<0)return err('Write the board as 3, 4 or 5 different cards, like Ks Td 4c.');
+ var bi=b.map(cid),A=build(ST.A,bi),B=build(ST.B,bi);
+ if(!A)return err('I can\u2019t read your hand. Try AJo, 77 or AhJd.');if(!B)return err('I can\u2019t read the opponent\u2019s hand. Try AJo, 77 or AhJd.');
+ if(!A.length||!B.length)return err('One side has no hands left. Tick at least one action, or check for cards that are already on the board.');
+ $('run').disabled=true;$('out').innerHTML='<p class="small">Dealing\u2026</p>';
+ var tot=0,w=0,t=0,N=60000,step=10000;(function go(){
+  if(!$('out')||!$('run'))return;var r=simulate(A,B,bi,step);if(!r){$('run').disabled=false;return err('Those hands share a card, so they can\u2019t meet.')}
+  tot+=r.n;w+=r.win*r.n/100;t+=r.tie*r.n/100;var e=100*(w+t/2)/tot,me=196*Math.sqrt(e/100*(1-e/100)/tot);
+  var h='<div class="eq" role="img" aria-label="You '+e.toFixed(1)+'%, opponent '+(100-e).toFixed(1)+'%"><i style="width:'+e+'%">'+e.toFixed(1)+'%</i><i style="width:'+(100-e)+'%">'+(100-e).toFixed(1)+'%</i></div><p class="small">You win '+(100*w/tot).toFixed(1)+'% and tie '+(100*t/tot).toFixed(1)+'% of '+tot.toLocaleString()+' deals. Accurate to about \u00b1'+Math.max(.1,me).toFixed(1)+' points.</p>';
+  var bet=parseFloat(ST.bet),pot=parseFloat(ST.pot)||0;if(bet>0){var need=100*bet/(pot+2*bet),ev=e/100*(pot+2*bet)-bet;h+='<p class="why" style="margin-top:12px">Calling '+bet+' into '+pot+' needs <b>'+need.toFixed(1)+'%</b>. '+(e>=need?'You have enough: ':'You\u2019re short: ')+'a call that goes to showdown makes <b>'+(ev>=0?'+':'\u2212')+Math.abs(ev).toFixed(2)+'</b> on average.'+(b.length<5?' With money still behind, position and playability change how much of that you keep.':'')+'</p>'}
+  $('out').innerHTML=h;if(tot<N)setTimeout(go,0);else $('run').disabled=false})();
+}
+/* ---------- guess the equity ---------- */
+var GQ=null;
+var HS=['AA','QQ','TT','88','55','22','AKs','AKo','AQo','AJs','ATo','A8o','A5s','A2o','KQs','KJo','KTs','K9o','K5s','QJs','QTo','Q9s','JTs','JTo','T9s','T8o','98s','87s','76s','65s','54s','72o'];
+function guess(){
+ V.onchange=null;for(var n=0;n<200;n++){
+  var post=P.rnd(3)===0,L=P.list.filter(function(s){return s.src===(post?'post':'pre')&&(s.a.indexOf('allin')>=0||s.a.indexOf('3bet')>=0||s.a.indexOf('raise')>=0||post)}),s=P.pick(L),ok=s.a.map(function(a,i){return i}).filter(function(i){return s.a[i]!=='fold'&&s.a[i]!=='check'}),i=P.pick(ok);if(i==null)continue;
+  var w=weights(s,[i]),sz=wsize(w);if(sz<1)continue;var b=s.b?s.b.split(' '):[],h=P.pick(HS),c=P.deal(h,s.b);if(!c)continue;
+  var ci=c.map(cid),bi=b.map(cid),r=simulate([[ci[0],ci[1],1]],fromRange(w,bi.concat(ci)),bi,20000);if(!r)continue;
+  GQ={s:s,i:i,w:w,sz:sz,c:c,h:h,e:r.eq,g:50,done:false};break}
+ drawGuess();
+}
+function drawGuess(){
+ var q=GQ,s=q.s,f=D.guess,h='<p class="lead">How often does your hand win if all the cards come out? Getting a feel for this makes every all-in easier.</p><div class="spot"><div class="panel">'+P.felt(q.c,s.b,'Your hand')+'<p class="prompt">Against the '+esc(s.pos)+' hands that take <b>'+esc(s.l[q.i].toLowerCase())+'</b> here: '+esc((s.src==='pre'?s.st+'bb. ':'')+s.p)+' <span style="color:var(--dim)">(\u201cYou\u201d is the opponent in this one.)</span></p>';
+ h+='<label for="gs" style="font-weight:700">Your guess: <span id="gv">'+q.g+'</span>%</label><input type="range" id="gs" min="0" max="100" value="'+q.g+'"'+(q.done?' disabled':'')+'><div class="nav" style="margin-top:6px"><button class="btn pri" type="button" id="'+(q.done?'next':'lock')+'">'+(q.done?'Next one &rarr;':'Lock it in')+'</button></div></div><div class="panel">';
+ if(q.done){var d=Math.abs(q.g-q.e),g=d<=5?['best','Spot on']:d<=10?['cor','Close']:d<=18?['inacc','A bit off']:['mist','Way off'];
+  var V2={id:s.id,a:['in'],l:['In the range'],c:['#2b6fc9'],h:{}};for(var k in q.w)if(q.w[k]>0)V2.h[k]=[Math.round(100*q.w[k])];
+  h+='<div class="grade"><span class="badge '+g[0]+'">'+g[1]+'</span><p>You said '+q.g+'%, the answer is '+q.e.toFixed(0)+'%.</p></div><div class="eq" style="margin-bottom:14px"><i style="width:'+q.e+'%">'+q.e.toFixed(0)+'%</i><i style="width:'+(100-q.e)+'%">'+(100-q.e).toFixed(0)+'%</i></div>'+P.grid(V2)+'<p class="small">The range you were up against, '+q.sz.toFixed(1)+'% of all hands.</p>';
+ }else h+='<div class="placeholder">Set the slider and lock in your guess to see the real number and the range.</div>';
+ V.innerHTML=h+'</div></div><div class="bigstat" style="margin-top:16px"><span><b>'+f.n+'</b>guesses</span><span><b>'+(f.n?(f.err/f.n).toFixed(1):'0.0')+'</b>points off on average</span></div>';
+ $('gs').oninput=function(){q.g=+this.value;$('gv').textContent=q.g};
+ if($('lock'))$('lock').onclick=function(){q.done=true;var d=Math.abs(q.g-q.e);f.n++;f.err+=d;P.count(d<=10);drawGuess()};else $('next').onclick=guess;
+}
+var MODES=[['sim','Simulator'],['guess','Guess the equity']];
+function route(){var m=location.hash.slice(1);if(m!=='guess')m='sim';P.modes($('modes'),MODES,m);if(m==='sim')simPage();else guess()}
+addEventListener('keydown',function(e){if(e.key!=='Enter'||e.target.closest('input[type=text],input[type=number],select,button,a,.sh-pal'))return;var b=$('lock')||$('next');if(b){e.preventDefault();b.click()}});
+P.load().then(function(){addEventListener('hashchange',route);route()}).catch(function(e){console.error(e);P.fail(V)});
+})();
+
+</script>
+</body>
+</html>
