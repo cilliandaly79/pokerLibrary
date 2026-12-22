@@ -48,9 +48,12 @@ function vs(R,p,e){
 function three(x,y){return 1/(1+(1-x)/Math.max(x,1e-6)+(1-y)/Math.max(y,1e-6))}
 function pct(R){var s=0;for(var i=0;i<N;i++)s+=CO[i]*R[i];return 100*s/1326}
 function F(v){var a=new Float64Array(N);if(v)a.fill(v);return a}
-/* o: {k: players behind the shover (1 = shover is the small blind), S, A: total ante, n: players at the table, Bh, Bv, it} */
+/* o: {k: players behind the shover (1 = shover is the small blind), S, A: total ante, n: players at the table, Bh, Bv, it, tax: how many times a lost chip counts (default 1)} */
+/* safety margin for short stacks: lost chips count 10% more up to 12bb, fading to nothing at 15bb.
+   Fitted to solver ranges: 5 to 12bb were too loose without it, 15bb calls matched without it. */
+function margin(S){return S<=12?1.1:S>=15?1:1+.1*(15-S)/3}
 function solve(o){
-  var k=o.k,S=o.S,A=o.A==null?1:o.A,a=A/(o.n||8),Bh=o.Bh||0,Bv=o.Bv||0,it=o.it||240,sb=k===1?.5:0,bl=[],j,m,i,t;
+  var k=o.k,S=o.S,A=o.A==null?1:o.A,a=A/(o.n||8),Bh=o.Bh||0,Bv=o.Bv||0,it=o.it||240,X=(o.tax||1)-1,Y=X,sb=k===1?.5:0,bl=[],j,m,i,t;
   for(j=0;j<k;j++)bl.push(j===k-1?1:(j===k-2?.5:0));
   var R=F(.4),C=[],O=[],pr=F(),er=F(),pc=[],ec=[],po=[],eo=[],ev=F(),cev=[];
   for(j=0;j<k;j++){C.push(F(.25));pc.push(F());ec.push(F());cev.push(F());O.push([]);po.push([]);eo.push([]);for(m=0;m<k;m++){O[j].push(F(m>j?.04:0));po[j].push(F());eo[j].push(F())}}
@@ -60,16 +63,16 @@ function solve(o){
     for(j=0;j<k;j++){vs(C[j],pc[j],ec[j]);if(t%4===1||!f)for(m=j+1;m<k;m++)vs(O[j][m],po[j][m],eo[j][m])}
     for(j=0;j<k;j++){var cost=S-a-bl[j];
       for(i=0;i<N;i++){var none=1,v=0;
-        for(m=j+1;m<k;m++){var q=none*po[j][m][i];v+=q*(three(er[i],eo[j][m][i])*(hu(j)-bl[m]+S-a+Bh+Bv)-cost);none-=q}
-        cev[j][i]=v+none*(er[i]*(hu(j)+Bh)-cost)}
+        for(m=j+1;m<k;m++){var q=none*po[j][m][i];var y3=three(er[i],eo[j][m][i]);v+=q*(y3*(hu(j)-bl[m]+S-a+Bh+Bv)-cost-(1-y3)*X*cost);none-=q}
+        cev[j][i]=v+none*(er[i]*(hu(j)+Bh)-cost-(1-er[i])*X*cost)}
     }
     for(i=0;i<N;i++){var left=1,w=0,c0=S-a-sb;
       for(j=0;j<k;j++){var p=left*pc[j][i],nn=p;
-        for(m=j+1;m<k;m++){var z=nn*po[j][m][i];w+=z*(three(ec[j][i],eo[j][m][i])*(hu(j)-bl[m]+S-a+2*Bv)-c0);nn-=z}
-        w+=nn*(ec[j][i]*(hu(j)+Bv)-c0);left-=p}
+        for(m=j+1;m<k;m++){var z=nn*po[j][m][i];var w3=three(ec[j][i],eo[j][m][i]);w+=z*(w3*(hu(j)-bl[m]+S-a+2*Bv)-c0-(1-w3)*Y*c0);nn-=z}
+        w+=nn*(ec[j][i]*(hu(j)+Bv)-c0-(1-ec[j][i])*Y*c0);left-=p}
       ev[i]=w+left*(A+1.5)}
     if(!f)return;
-    for(j=0;j<k;j++)for(m=j+1;m<k;m++){var cm=S-a-bl[m],P3=hu(j)-bl[m]+S-a+Bh+Bv;for(i=0;i<N;i++){var g=three(er[i],ec[j][i])*P3-cm>0?1:0;O[j][m][i]+=f*(g-O[j][m][i])}}
+    for(j=0;j<k;j++)for(m=j+1;m<k;m++){var cm=S-a-bl[m],P3=hu(j)-bl[m]+S-a+Bh+Bv;for(i=0;i<N;i++){var gg=three(er[i],ec[j][i]),g=gg*P3-cm-(1-gg)*X*cm>0?1:0;O[j][m][i]+=f*(g-O[j][m][i])}}
     for(i=0;i<N;i++){R[i]+=f*((ev[i]>0?1:0)-R[i]);for(j=0;j<k;j++)C[j][i]+=f*((cev[j][i]>0?1:0)-C[j][i])}
   }
   for(t=1;t<=it;t++)step(2/(t+2));
@@ -100,14 +103,14 @@ function bubble(o){
   var f=val(F,o.sh+o.pot),w=val(W,his),l=val(L,o.sh+eff+o.pot-o.post),c=his>0?0:o.cash;
   return{fold:f,win:w,lose:l,bounty:c,need:(f.t-l.t)/(w.t+c-l.t),needNo:(f.t-l.t)/(w.t-l.t)};
 }
-var api={icm:icm,bubble:bubble,init:init,solve:solve,callEV:callEV,need:need,pct:pct,get classes(){return CL},idx:IDX};
+var api={icm:icm,bubble:bubble,init:init,solve:solve,callEV:callEV,need:need,margin:margin,pct:pct,get classes(){return CL},idx:IDX};
 return api;
 })();
 if(typeof module!=='undefined')module.exports=PKO;
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i)},V=$('view'),D=P.D,esc=P.esc;
-var NOTE='These ranges are this site\u2019s own estimates: shove or fold only, everyone in the hand at the same effective stack, a 1bb ante, no pay jumps. Tighten up near the money.';
+var NOTE='These ranges are this site\u2019s own estimates: shove or fold only, everyone in the hand at the same effective stack, a 1bb ante, no pay jumps. Up to 12bb, chips you lose count 10% more than chips you win, because busting costs you future hands. That margin fades out by 15bb. Tighten up near the money.';
 /* buy-in: [name, prize part, bounty part]. The fee is left out. */
 var EV=[['$1.08 bounty',.49,.5],['$2.16 bounty',1.06,1],['$2.50 bounty',1.3,1],['$3.20 bounty',1.44,1.5],['$3.20 big bounties',.94,2],['$5 Ocean KO',2.1,2.5],['Other',5,5]];
 var SEATS=['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],PN={'UTG':'first seat','UTG+1':'second seat','LJ':'lojack','HJ':'hijack','CO':'cutoff','BTN':'button','SB':'small blind','BB':'big blind'};
@@ -122,7 +125,7 @@ function big(b){return '<span><b>'+b[0]+'</b>'+b[1]+'</span>'}
    because each knockout pays out half of an average bounty. */
 function perDollar(prize,bounty,start,left){return start/(prize+bounty*Math.sqrt(left))}
 var memo={};
-function solve(k,S,Bh,Bv){var id=[k,S,Bh,Bv].join();if(!memo[id]){if(Object.keys(memo).length>60)memo={};memo[id]=PKO.solve({k:k,S:S,Bh:Bh,Bv:Bv,it:260})}return memo[id]}
+function solve(k,S,Bh,Bv){var id=[k,S,Bh,Bv].join();if(!memo[id]){if(Object.keys(memo).length>60)memo={};memo[id]=PKO.solve({k:k,S:S,Bh:Bh,Bv:Bv,it:260,tax:PKO.margin(S)})}return memo[id]}
 function wide(e){var c=0;PKO.classes.forEach(function(h,i){if(e[i]>0)c+=P.combos(h)});return Math.round(100*c/1326)}
 function grid(e,base,kind,me){
  var c=kind==='shove'?'var(--bad)':'var(--ok)';
@@ -166,7 +169,7 @@ function range(){
   var k=7-SEATS.indexOf(X.sh),e,b,j=SEATS.indexOf(X.me)-SEATS.indexOf(X.sh)-1,t,b0=solve(k,X.S,0,0);
   if(X.kind==='call'){var win=X.cv!=='they'?X.B:0;b=b0.evCall[j];e=solve(k,X.S,win,0).evCall[j];
    var bl=X.me==='BB'?1:X.me==='SB'?.5:0,cost=X.S-bl,pot=X.S+2.5;
-   t='<div class="bigstat">'+big([wide(e)+'%','call'])+big([wide(b)+'%','without the bounty'])+big([Math.round(100*PKO.need(cost,pot,win))+'%','equity needed'])+'</div><p class="why">'+(X.cv==='they'?'They have you covered, so there is no bounty to win. Play it like a normal tournament.':'The '+PN[X.sh]+' knows you want the bounty and shoves about '+wide(solve(k,X.S,win,0).evShove)+'% here.')+(X.me!=='BB'?' With players still behind you, you need a little more than the equity shown.':'')+'</p>'}
+   t='<div class="bigstat">'+big([wide(e)+'%','call'])+big([wide(b)+'%','without the bounty'])+big([Math.round(100*PKO.need(cost,pot,win))+'%','equity by price'])+'</div><p class="why">'+(PKO.margin(X.S)>1?'This range asks for '+Math.round(100*PKO.need(cost,pot,win,PKO.margin(X.S)))+'%, a small safety margin over the price. ':'')+(X.cv==='they'?'They have you covered, so there is no bounty to win. Play it like a normal tournament.':'The '+PN[X.sh]+' knows you want the bounty and shoves about '+wide(solve(k,X.S,win,0).evShove)+'% here.')+(X.me!=='BB'?' With players still behind you, you need a little more than that.':'')+'</p>'}
   else{var Bh=X.cv!=='you'?X.B:0,Bv=X.cv!=='they'?X.B:0;b=b0.evShove;var s=solve(k,X.S,Bh,Bv);e=s.evShove;
    t='<div class="bigstat">'+big([wide(e)+'%','shove'])+big([wide(b)+'%','without bounties'])+'</div><p class="why">The big blind calls about '+wide(s.evCall[k-1])+'%, compared with '+wide(b0.evCall[k-1])+'% when no bounties are in play.</p>'}
   $('xt').innerHTML=t;$('xg').innerHTML=grid(e,b,X.kind);
@@ -226,7 +229,7 @@ function draw(){
 /* 200 entries, 27 paid. Prizes for a $2.50 bounty event with a $2.50 min cash; other buy-ins are scaled. */
 var PAY=[52,36,26,19,14.5,11,8.5,6.5,5.2,4.2,4.2,4.2,3.8,3.8,3.8,3.3,3.3,3.3,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5,2.5],U=null,rk={},BN='Dollar values use ICM for a 200-entry event with 27 paid, plus a share of the bounties still to be won. ICM ignores that the blinds are about to hit you, so a tiny stack is worth a little less than shown.';
 D.bub=D.bub||{n:0,ok:0,loss:0};
-function topR(k,q){var id=k+'-'+q;if(rk[id])return rk[id];var s=solve(k,12,0,0),R=new Float64Array(169),c=0;PKO.classes.map(function(_,i){return i}).sort(function(a,b){return s.evShove[b]-s.evShove[a]}).some(function(i){R[i]=1;c+=P.combos(PKO.classes[i])/13.26;return c>=q});return rk[id]=R}
+function topR(k,q){var id=k+'-'+q;if(rk[id])return rk[id];var s=PKO.solve({k:k,S:12,it:260}),R=new Float64Array(169),c=0;PKO.classes.map(function(_,i){return i}).sort(function(a,b){return s.evShove[b]-s.evShove[a]}).some(function(i){R[i]=1;c+=P.combos(PKO.classes[i])/13.26;return c>=q});return rk[id]=R}
 function bdeal(){
  for(var t=0;t<200;t++){
   var e=P.pick(EV.slice(0,6)),sc=e[1]/1.3,bb=P.pick([3000,4000,4000,5000]),kind=P.pick(['barely','barely','barely','lots','lots','covered','short']),left=P.pick([28,28,28,30]);
