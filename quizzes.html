@@ -24,9 +24,9 @@
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i)},V=$('view'),D=P.D,esc=P.esc;
-var TOPICS=[['all','Everything'],['pre','All preflop'],['post','All postflop'],['fundamentals','Preflop fundamentals'],['blinds','Defending the blinds'],['position','Playing in position'],['f3b','Facing 3-bets'],['mw','Multiway pots'],['flop','The flop'],['turn','The turn'],['river','The river'],['tbp','3-bet pots'],['icm','ICM'],['math','Poker math']];
+var TOPICS=[['all','Everything'],['pre','All preflop'],['post','All postflop'],['fundamentals','Preflop fundamentals'],['blinds','Defending the blinds'],['position','Playing in position'],['f3b','Facing 3-bets'],['mw','Multiway pots'],['flop','The flop'],['turn','The turn'],['river','The river'],['tbp','3-bet pots'],['icm','ICM'],['pko','Bounties (PKO)'],['math','Poker math']];
 var TN={};TOPICS.forEach(function(t){TN[t[0]]=t[1]});
-var PRE=['fundamentals','blinds','position','f3b','mw'],POST=['flop','turn','river','tbp','mw'];
+var PRE=['fundamentals','blinds','position','f3b','mw','pko'],POST=['flop','turn','river','tbp','mw'];
 function inTopic(co,t,src){return t==='all'||(t==='pre'?(src?src==='pre':PRE.indexOf(co)>=0&&co!=='mw'):t==='post'?(src?src==='post':POST.indexOf(co)>=0&&co!=='mw'):co===t)}
 /* Concept questions: [topic, question, options, right index, why]. Based on the lesson pages. */
 var BANK=[
@@ -75,7 +75,14 @@ var BANK=[
 ['icm','Why does calling all-in on a bubble need more equity than the pot odds say?',['Chips you lose are worth more than chips you win','The blinds are higher','Opponents bluff more'],0,'That extra equity is the risk premium.'],
 ['icm','Two short stacks are about to bust. Who should be most careful about calling a shove?',['The chip leader facing a tiny stack','A middle stack facing the chip leader','The shortest stack'],1,'The middle stack risks everything while others are close to locking in a pay jump for them.'],
 ['icm','You have a big stack near the bubble. How should you play against middle stacks?',['Attack them, they have to fold a lot','Wait for premium hands','Avoid them'],0,'They carry a high risk premium against you, so pressure works.'],
-['icm','What does ICM leave out?',['Stack sizes','Payouts','Skill, position and future hands'],2,'ICM only knows stacks and prizes. Skill edges, seats and future spots need your judgement.']
+['icm','What does ICM leave out?',['Stack sizes','Payouts','Skill, position and future hands'],2,'ICM only knows stacks and prizes. Skill edges, seats and future spots need your judgement.'],
+['pko','When can you win the bounty of a player who is all-in?',['When your stack is at least as big as theirs and you win the pot','Whenever you win the pot','Only when you called, not when you shoved'],0,'If they have more chips than you, they survive the hand and keep their bounty.'],
+['pko','A player with a $4 bounty is all-in and you bust them in a PKO. What do you get?',['$4 in cash','$2 in cash and $2 on your own head','$4 on your own head'],1,'Half is paid now, half is added to your own bounty.'],
+['pko','Everyone behind covers you and you have 10bb. How does a bounty on your head change your open shoves?',['Tighter, dropping suited connectors first','Wider with every hand','No change'],0,'They call wider to win your bounty. Hands that needed folds lose the most.'],
+['pko','Why does the same bounty matter less as a tournament goes on?',['It is worth fewer big blinds as blinds and stacks grow','Bounties shrink every level','You can only win one per table'],0,'The chip value grows a little, but blinds and average stacks grow much faster.'],
+['pko','A bounty is worth about half of the shove you are facing. Roughly how much less equity do you need?',['About 2 points','About 8 points','About 25 points'],1,'For a 10bb shove and a 5bb bounty in the big blind, 42% drops to 34%.'],
+['pko','Same shove, same bounty. Who should call wider?',['The small blind','The big blind','The button'],1,'The big blind gets the best price and nobody is left behind to take the bounty.'],
+['pko','You reach the final table of a PKO. What happens to your bounty calls?',['They get wider still','They tighten: pay jumps matter more','They stay the same'],1,'The bounty still helps, but losing your stack costs far more real money.']
 ];
 
 /* ---------- question makers: each returns {topic,q,h,b,cards,opts,a,why,sid,me} or null ---------- */
@@ -161,11 +168,17 @@ G.icm=function(){
  var r=near4(Math.round(v),7,pct);return{topic:'icm',q:'Four left, prizes are 50%, 30% and 20% of the pool. Stacks: <b>'+st.join(' / ')+'</b>. Roughly what share of the prize pool is the '+st[i]+' stack worth?',opts:r.opts,a:r.a,why:'ICM (Malmuth-Harville) gives '+v+'%, compared with '+ch+'% of the chips.'};
 };
 G.idea=function(L,t){var B=BANK.filter(function(b){return inTopic(b[0],t)});if(!B.length)return null;var b=P.pick(B);return opts(b[2][b[3]],b[2].filter(function(_,i){return i!==b[3]}),{topic:b[0],q:b[1],why:b[4]})};
-var W={act:3,odd:3,cmp:2,width:1,name:1,cut:2,plan:2,idea:3,math:2,icm:1};
+G.bounty=function(){
+ if(P.rnd(2)){var S=P.pick([6,8,10,12,15]),B=P.pick([2.5,4,5,8,10]),v=Math.round(100*(S-1)/(2*S+1.5+B)),r=near4(v,6,pct);
+  return{topic:'pko',q:'The button shoves <b>'+S+'bb</b> and it folds to you in the big blind. There is a 1bb ante. You cover them and their bounty pays you <b>'+B+'bb</b>. What equity do you need to call?',opts:r.opts,a:r.a,why:'You call '+(S-1)+'bb. Pot '+(S+2.5)+' + call '+(S-1)+' + bounty '+B+' = '+(2*S+1.5+B)+'bb. '+(S-1)+' \u00f7 '+(2*S+1.5+B)+' = '+v+'%. Without the bounty it would be '+Math.round(100*(S-1)/(2*S+1.5))+'%.'}}
+ var bb=P.pick([200,400,500,800,1000]),m=P.pick([1,2,3]),w=2500*m/bb,f=function(x){return (Math.round(x*10)/10)+'bb'},k=P.rnd(3),o=[.5,1,2].map(function(z){return f(w*z/[.5,1,2][k])});
+ return{topic:'pko',q:'Early in a normal PKO with 10,000 starting chips. The big blind is <b>'+bb.toLocaleString('en')+'</b> and the shover\u2019s bounty is <b>'+(m===1?'still the starting amount':m+' times the starting amount')+'</b>. Roughly what is it worth to you?',opts:o,a:k,why:'A starting bounty is worth about a quarter of a starting stack: 2,500 chips.'+(m>1?' Times '+m+' = '+(2500*m).toLocaleString('en')+'.':'')+' Divided by '+bb.toLocaleString('en')+' = '+f(w)+'.'};
+};
+var W={bounty:2,act:3,odd:3,cmp:2,width:1,name:1,cut:2,plan:2,idea:3,math:2,icm:1};
 function make(t,seen){
  var L=P.list.filter(function(s){return inTopic(s.co,t,s.src)}),ks=[];
- Object.keys(W).forEach(function(k){if(k==='math'&&t!=='math'&&t!=='all')return;if(k==='icm'&&t!=='icm'&&t!=='all')return;if((t==='math'&&k!=='math')||(t==='icm'&&k!=='icm'&&k!=='idea'))return;for(var i=0;i<W[k];i++)ks.push(k)});
- for(var n=0;n<300;n++){var k=P.pick(ks);if(!L.length&&['math','icm','idea'].indexOf(k)<0)continue;var q=G[k](L,t);if(!q)continue;q.k=k;var id=q.q+'|'+(q.cards||'')+(q.g||'')+(k==='idea'?'':q.opts.join());if(seen[id])continue;seen[id]=1;return q}
+ Object.keys(W).forEach(function(k){if(k==='math'&&t!=='math'&&t!=='all')return;if(k==='icm'&&t!=='icm'&&t!=='all')return;if(k==='bounty'&&t!=='pko'&&t!=='all')return;if((t==='math'&&k!=='math')||(t==='icm'&&k!=='icm'&&k!=='idea'))return;for(var i=0;i<W[k];i++)ks.push(k)});
+ for(var n=0;n<300;n++){var k=P.pick(ks);if(!L.length&&['math','icm','idea','bounty'].indexOf(k)<0)continue;var q=G[k](L,t);if(!q)continue;q.k=k;var id=q.q+'|'+(q.cards||'')+(q.g||'')+(k==='idea'?'':q.opts.join());if(seen[id])continue;seen[id]=1;return q}
  return null;
 }
 window.__quiz={make:make,G:G,BANK:BANK};

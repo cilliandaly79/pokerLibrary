@@ -102,6 +102,7 @@ details.sec>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2p
       <a href="sims.html">Hand sims</a>
       <a href="sims.html#short">Shove or fold</a>
       <a href="equity.html">Equity lab</a>
+      <a href="bounty.html">Bounty lab</a>
     </nav>
   </section>
 
@@ -115,7 +116,7 @@ details.sec>summary:focus-visible{outline:2px solid var(--acc);outline-offset:2p
 <script>
 (function(){
 'use strict';
-var LESSONS=[{"t":"Defending the blinds","u":"blinds.html","qk":"blindsQuiz.v1","qn":4,"g":"Preflop","n":4},{"t":"Playing in position","u":"position.html","qk":"positionQuiz.v1","qn":4,"g":"Preflop","n":4},{"t":"Facing 3-bets","u":"facing-3bets.html","qk":"f3bQuiz.v1","qn":4,"g":"Preflop","n":4},{"t":"The flop","u":"flop.html","qk":"flopQuiz.v1","qn":5,"g":"Postflop","n":5},{"t":"The turn","u":"turn.html","qk":"turnQuiz.v1","qn":4,"g":"Postflop","n":4},{"t":"The river","u":"river.html","qk":"riverQuiz.v1","qn":3,"g":"Postflop","n":3},{"t":"3-bet pots","u":"3bet-pots.html","qk":"tbpQuiz.v1","qn":3,"g":"Postflop","n":3},{"t":"Multiway pots","u":"multiway.html","qk":"mwQuiz.v1","qn":3,"g":"Postflop","n":3},{"t":"ICM","u":"icm.html","qk":"icmQuiz.v1","qn":5,"g":"Tournaments","n":5}];
+var LESSONS=[{"t":"Defending the blinds","u":"blinds.html","qk":"blindsQuiz.v1","qn":4,"g":"Preflop","n":4},{"t":"Playing in position","u":"position.html","qk":"positionQuiz.v1","qn":4,"g":"Preflop","n":4},{"t":"Facing 3-bets","u":"facing-3bets.html","qk":"f3bQuiz.v1","qn":4,"g":"Preflop","n":4},{"t":"The flop","u":"flop.html","qk":"flopQuiz.v1","qn":5,"g":"Postflop","n":5},{"t":"The turn","u":"turn.html","qk":"turnQuiz.v1","qn":4,"g":"Postflop","n":4},{"t":"The river","u":"river.html","qk":"riverQuiz.v1","qn":3,"g":"Postflop","n":3},{"t":"3-bet pots","u":"3bet-pots.html","qk":"tbpQuiz.v1","qn":3,"g":"Postflop","n":3},{"t":"Multiway pots","u":"multiway.html","qk":"mwQuiz.v1","qn":3,"g":"Postflop","n":3},{"t":"ICM","u":"icm.html","qk":"icmQuiz.v1","qn":5,"g":"Tournaments","n":5},{"t":"Bounties (PKO)","u":"pko.html","qk":"pkoQuiz.v1","qn":6,"g":"Tournaments","n":6}];
 function get(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function $(i){return document.getElementById(i)}

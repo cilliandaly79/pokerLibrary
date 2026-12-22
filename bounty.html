@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{var t=localStorage.getItem("pokerTheme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<title>Bounty lab · Poker training</title>
+<meta name="description" content="Work out what a PKO bounty is worth in big blinds, build bounty-adjusted calling and shoving ranges, and practise calling all-ins for bounties.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="shell.css">
+<script src="shell.js" defer></script>
+</head>
+<body>
+<main class="wrap">
+  <div class="head"><h1>Bounty lab</h1></div>
+  <nav class="modes" id="modes" aria-label="Bounty lab modes"></nav>
+  <div id="view" aria-live="polite"></div>
+</main>
+<script src="practice.js"></script>
+<script>
+/* Bounty push/fold engine. Shared by the Bounty lab page and scripts/pko_charts.js.
+   Chip-EV equilibrium for one open shove, solved by fictitious play. All amounts in big blinds.
+   Assumes: everyone involved has the same effective stack S, at most two callers, no ICM.
+   Card removal is included. Three-way equity is estimated from the two heads-up equities.
+   Bounties are added to the pot a player wins when he busts someone:
+     Bh = what a caller wins for busting the shover (0 if the shover has him covered)
+     Bv = what the shover wins for busting a caller (0 if the callers have him covered) */
+var PKO=(function(){
+'use strict';
+var CL,IDX={},N=169,E,W,CO,NE,T=new Float64Array(N);
+/* data: {classes, eq}: eq = upper triangle (including the diagonal) of the 169x169 equity table, in thousandths */
+function init(d){
+  CL=d.classes;CL.forEach(function(c,i){IDX[c]=i});
+  E=new Float64Array(N*N);W=new Float64Array(N*N);NE=new Float64Array(N*N);CO=CL.map(function(h){return h.length===2?6:h[2]==='s'?4:12});
+  for(var i=0,p=0;i<N;i++)for(var j=i;j<N;j++,p++){E[i*N+j]=d.eq[p]/1000;E[j*N+i]=1-d.eq[p]/1000;if(i===j)E[i*N+i]=.5}
+  /* W = combos of class j still available when you hold class i */
+  var S='shdc',cards=CL.map(function(h){var o=[];for(var a=0;a<4;a++)for(var b=0;b<4;b++){if(h.length===2?a>=b:h[2]==='s'?a!==b:a===b)continue;o.push([h[0]+S[a],h[1]+S[b]])}return o});
+  for(i=0;i<N;i++){var x=cards[i][0];for(j=0;j<N;j++){var n=0;cards[j].forEach(function(y){if(y[0]!==x[0]&&y[0]!==x[1]&&y[1]!==x[0]&&y[1]!==x[1])n++});W[i*N+j]=n;NE[i*N+j]=n*E[i*N+j]}}
+  return api;
+}
+/* for every hand: how often a range R turns up (p) and the equity against it (e) */
+function vs(R,p,e){
+  for(var i=0;i<N;i++){var a=0,b=0,o=i*N;for(var j=0;j<N;j++){var r=R[j];if(r>1e-4){a+=r*W[o+j];b+=r*NE[o+j]}}p[i]=a/1225;e[i]=a>0?b/a:.5}
+}
+function three(x,y){return 1/(1+(1-x)/Math.max(x,1e-6)+(1-y)/Math.max(y,1e-6))}
+function pct(R){var s=0;for(var i=0;i<N;i++)s+=CO[i]*R[i];return 100*s/1326}
+function F(v){var a=new Float64Array(N);if(v)a.fill(v);return a}
+/* o: {k: players behind the shover (1 = shover is the small blind), S, A: total ante, n: players at the table, Bh, Bv, it} */
+function solve(o){
+  var k=o.k,S=o.S,A=o.A==null?1:o.A,a=A/(o.n||8),Bh=o.Bh||0,Bv=o.Bv||0,it=o.it||240,sb=k===1?.5:0,bl=[],j,m,i,t;
+  for(j=0;j<k;j++)bl.push(j===k-1?1:(j===k-2?.5:0));
+  var R=F(.4),C=[],O=[],pr=F(),er=F(),pc=[],ec=[],po=[],eo=[],ev=F(),cev=[];
+  for(j=0;j<k;j++){C.push(F(.25));pc.push(F());ec.push(F());cev.push(F());O.push([]);po.push([]);eo.push([]);for(m=0;m<k;m++){O[j].push(F(m>j?.04:0));po[j].push(F());eo[j].push(F())}}
+  function hu(j){return A+1.5-sb-bl[j]+2*(S-a)}
+  function step(f){
+    vs(R,pr,er);
+    for(j=0;j<k;j++){vs(C[j],pc[j],ec[j]);if(t%4===1||!f)for(m=j+1;m<k;m++)vs(O[j][m],po[j][m],eo[j][m])}
+    for(j=0;j<k;j++){var cost=S-a-bl[j];
+      for(i=0;i<N;i++){var none=1,v=0;
+        for(m=j+1;m<k;m++){var q=none*po[j][m][i];v+=q*(three(er[i],eo[j][m][i])*(hu(j)-bl[m]+S-a+Bh+Bv)-cost);none-=q}
+        cev[j][i]=v+none*(er[i]*(hu(j)+Bh)-cost)}
+    }
+    for(i=0;i<N;i++){var left=1,w=0,c0=S-a-sb;
+      for(j=0;j<k;j++){var p=left*pc[j][i],nn=p;
+        for(m=j+1;m<k;m++){var z=nn*po[j][m][i];w+=z*(three(ec[j][i],eo[j][m][i])*(hu(j)-bl[m]+S-a+2*Bv)-c0);nn-=z}
+        w+=nn*(ec[j][i]*(hu(j)+Bv)-c0);left-=p}
+      ev[i]=w+left*(A+1.5)}
+    if(!f)return;
+    for(j=0;j<k;j++)for(m=j+1;m<k;m++){var cm=S-a-bl[m],P3=hu(j)-bl[m]+S-a+Bh+Bv;for(i=0;i<N;i++){var g=three(er[i],ec[j][i])*P3-cm>0?1:0;O[j][m][i]+=f*(g-O[j][m][i])}}
+    for(i=0;i<N;i++){R[i]+=f*((ev[i]>0?1:0)-R[i]);for(j=0;j<k;j++)C[j][i]+=f*((cev[j][i]>0?1:0)-C[j][i])}
+  }
+  for(t=1;t<=it;t++)step(2/(t+2));
+  t=1;step(0);
+  return{shove:R,evShove:ev,call:C,evCall:cev,eqVsShove:er};
+}
+/* closing the action against a known range: EV of calling for every hand */
+function callEV(R,cost,pot,B){var p=F(),e=F();vs(R,p,e);var v=F();for(var i=0;i<N;i++)v[i]=e[i]*(pot+cost+B)-cost;return{ev:v,eq:e}}
+function need(cost,pot,B,tax){tax=tax||1;return cost*tax/(cost*tax+pot+B)}
+var api={init:init,solve:solve,callEV:callEV,need:need,pct:pct,get classes(){return CL},idx:IDX};
+return api;
+})();
+if(typeof module!=='undefined')module.exports=PKO;
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)},V=$('view'),D=P.D,esc=P.esc;
+var NOTE='These ranges are this site\u2019s own estimates: shove or fold only, everyone in the hand at the same effective stack, a 1bb ante, no pay jumps. Tighten up near the money.';
+/* buy-in: [name, prize part, bounty part]. The fee is left out. */
+var EV=[['$1.08 bounty',.49,.5],['$2.16 bounty',1.06,1],['$2.50 bounty',1.3,1],['$3.20 bounty',1.44,1.5],['$3.20 big bounties',.94,2],['$5 Ocean KO',2.1,2.5],['Other',5,5]];
+var SEATS=['UTG','UTG+1','LJ','HJ','CO','BTN','SB','BB'],PN={'UTG':'first seat','UTG+1':'second seat','LJ':'lojack','HJ':'hijack','CO':'cutoff','BTN':'button','SB':'small blind','BB':'big blind'};
+function r1(x){return Math.round(x*10)/10}
+function big(b){return '<span><b>'+b[0]+'</b>'+b[1]+'</span>'}
+/* chips per $1: all chips / (prize money + bounties still to win). The bounty pool falls with the square root of the field left,
+   because each knockout pays out half of an average bounty. */
+function perDollar(prize,bounty,start,left){return start/(prize+bounty*Math.sqrt(left))}
+var memo={};
+function solve(k,S,Bh,Bv){var id=[k,S,Bh,Bv].join();if(!memo[id]){if(Object.keys(memo).length>60)memo={};memo[id]=PKO.solve({k:k,S:S,Bh:Bh,Bv:Bv,it:260})}return memo[id]}
+function wide(e){var c=0;PKO.classes.forEach(function(h,i){if(e[i]>0)c+=P.combos(h)});return Math.round(100*c/1326)}
+function grid(e,base,kind,me){
+ var c=kind==='shove'?'var(--bad)':'var(--ok)';
+ return '<div class="grid">'+P.ALL.map(function(h){var i=PKO.idx[h],v=e[i],on=v>0,was=base&&base[i]>0,nw=base&&on&&!was,gone=base&&!on&&was;
+  return '<div class="cell'+(h===me?' me':'')+'" title="'+h+': '+(v>0?'+':'\u2212')+Math.abs(v).toFixed(2)+'bb compared with folding"><i style="width:100%;background:'+(nw?'var(--acc)':on?c:gone?'repeating-linear-gradient(45deg,var(--fold) 0 4px,'+c+' 4px 6px)':'var(--fold)')+'"></i><span>'+h+'</span></div>'}).join('')+'</div>'+
+  '<div class="key"><span><i style="background:'+c+'"></i>'+(kind==='shove'?'Shove':'Call')+'</span>'+(base?'<span><i style="background:var(--acc)"></i>Added by the bounty</span>'+(kind==='shove'?'<span><i style="background:repeating-linear-gradient(45deg,var(--fold) 0 4px,'+c+' 4px 6px)"></i>Dropped</span>':''):'')+'<span><i style="background:var(--fold)"></i>Fold</span></div>';
+}
+/* ---------- 1. what is it worth ---------- */
+var Z={ev:2,pr:5,bo:5,st:10000,bb:500,hd:1,kind:'full',left:70,sh:10,icm:1};
+function num(id,l,v,step){return '<label>'+l+'<input id="'+id+'" type="number" inputmode="decimal" min="0" step="'+step+'" value="'+v+'"></label>'}
+function value(){
+ V.innerHTML='<p class="lead">What is that bounty worth in big blinds, and how light can you call?</p><div class="spot"><div class="panel"><div class="bf">'+
+  '<label>Buy-in<select id="ev">'+EV.map(function(e,i){return '<option value="'+i+'"'+(i===Z.ev?' selected':'')+'>'+e[0]+'</option>'}).join('')+'</select></label><div class="bf2" id="own" hidden>'+num('pr','Prize part ($)',Z.pr,.01)+num('bo','Bounty part ($)',Z.bo,.01)+'</div>'+
+  '<div class="bf2">'+num('hd','Bounty on their head ($)',Z.hd,.01)+num('bb','Big blind',Z.bb,1)+'</div>'+
+  '<div class="bf2">'+num('sh','They shove (bb)',Z.sh,.5)+num('st','Starting stack',Z.st,100)+'</div>'+
+  '<label>Players left: <b id="lfv"></b><input id="lf" type="range" min="1" max="100" value="'+Z.left+'"></label>'+
+  '<label>Pay jumps<select id="icm"><option value="1">Far from the money</option><option value="1.25">Getting close to the money</option><option value="1.6">On the bubble or at a final table</option></select></label>'+
+  '<label class="tick"><input type="checkbox" id="kd"'+(Z.kind==='cash'?' checked':'')+'> The number I typed is only the cash part</label></div></div><div class="panel" id="vo" aria-live="polite"></div></div>';
+ $('icm').value=String(Z.icm);
+ function read(){
+  Z.ev=+$('ev').value;$('own').hidden=Z.ev!==EV.length-1;
+  ['pr','bo','hd','bb','sh','st'].forEach(function(i){Z[i]=+$(i).value});Z.left=+$('lf').value;Z.icm=+$('icm').value;Z.kind=$('kd').checked?'cash':'full';
+  $('lfv').textContent=Z.left+'% of the field';
+  var own=Z.ev===EV.length-1,pr=own?Z.pr:EV[Z.ev][1],bo=own?Z.bo:EV[Z.ev][2];
+  if(!(pr+bo>0&&Z.bb>0&&Z.st>0&&Z.sh>1&&Z.hd>=0)){$('vo').innerHTML='<div class="placeholder">Fill in every box. The shove has to be more than 1bb.</div>';return}
+  var cash=Z.kind==='cash'?Z.hd:Z.hd/2,pd=perDollar(pr,bo,Z.st,Z.left/100),chips=cash*pd,B=chips/Z.bb,cost=Z.sh-1,pot=Z.sh+2.5,n0=PKO.need(cost,pot,0,Z.icm),n1=PKO.need(cost,pot,B,Z.icm);
+  $('vo').innerHTML='<div class="bigstat">'+big([r1(B)+'bb','what the bounty is worth'])+big([Math.round(100*n1)+'%','equity you need'])+'</div><p class="why">Busting them pays $'+cash.toFixed(2)+'. At this stage $1 buys about '+Math.round(pd).toLocaleString('en')+' chips, so that is '+Math.round(chips).toLocaleString('en')+' chips.</p><p class="why">In the big blind you call '+r1(cost)+'bb to win a '+r1(pot)+'bb pot plus the bounty. Without the bounty you would need '+Math.round(100*n0)+'%.</p>'+(Z.icm>1?'<p class="why">Pay jumps are a rough guess here: chips you lose count '+Z.icm+' times. The bigger the stack you have left after losing, the less this applies.</p>':'')+'<p class="small">Only counts if you have at least as many chips as they do. Assumes the small blind folded and a 1bb ante.</p><div class="nav"><a class="btn pri" href="#range" id="see">See the calling range &rarr;</a></div>';
+  $('see').onclick=function(){X.kind='call';X.me='BB';if(SEATS.indexOf(X.sh)>=7)X.sh='BTN';X.S=Math.max(4,Math.min(25,Math.round(Z.sh)));X.B=Math.max(0,Math.min(20,Math.round(B*2)/2));X.cv='you'};
+ }
+ V.querySelectorAll('.bf input,.bf select').forEach(function(x){x.addEventListener('input',function(){if(x.id==='ev'&&+x.value!==EV.length-1)$('hd').value=EV[+x.value][2];read()})});read();
+}
+/* ---------- 2. range builder ---------- */
+var X={kind:'call',sh:'BTN',me:'BB',S:10,B:5,cv:'you'};
+function range(){
+ var call=X.kind==='call',opts=function(L,v){return L.map(function(x){return '<option value="'+(x[0]||x)+'"'+((x[0]||x)===v?' selected':'')+'>'+(x[1]||x)+'</option>'}).join('')},plain=function(L){return L.map(function(x){return[x,x]})};
+ var si=SEATS.indexOf(X.sh);if(si>6){X.sh='BTN';si=5}if(SEATS.indexOf(X.me)<=si)X.me='BB';
+ V.innerHTML='<div class="spot"><div class="panel"><div class="bf"><label>What do you want to do?<select id="xk">'+opts([['call','Call someone\u2019s shove'],['shove','Shove first in']],X.kind)+'</select></label><div class="bf2"><label>'+(call?'Who shoves':'Your seat')+'<select id="xs">'+opts(plain(SEATS.slice(0,7)),X.sh)+'</select></label>'+(call?'<label>Your seat<select id="xm">'+opts(plain(SEATS.slice(si+1)),X.me)+'</select></label>':'')+'</div>'+
+  '<label>Who covers<select id="xc">'+(call?opts([['you','I cover them, or same stacks'],['they','They have me covered']],X.cv==='they'?'they':'you'):opts([['they','Everyone behind covers me'],['you','I cover everyone behind'],['same','Same stacks']],X.cv))+'</select></label>'+
+  '<label>Stack to play for: <b id="xsv"></b><input id="xS" type="range" min="4" max="25" step="1" value="'+X.S+'"></label><label>Bounty is worth: <b id="xbv"></b><input id="xB" type="range" min="0" max="20" step="0.5" value="'+X.B+'"></label></div><div id="xt" aria-live="polite"></div></div><div class="panel"><div id="xg"></div><p class="prompt" id="xi">Tap a hand to see what it gains or loses.</p></div></div><p class="small">'+NOTE+'</p>';
+ function draw(){
+  $('xsv').textContent=X.S+'bb';$('xbv').textContent=X.B+'bb';
+  var k=7-SEATS.indexOf(X.sh),e,b,j=SEATS.indexOf(X.me)-SEATS.indexOf(X.sh)-1,t,b0=solve(k,X.S,0,0);
+  if(X.kind==='call'){var win=X.cv!=='they'?X.B:0;b=b0.evCall[j];e=solve(k,X.S,win,0).evCall[j];
+   var bl=X.me==='BB'?1:X.me==='SB'?.5:0,cost=X.S-bl,pot=X.S+2.5;
+   t='<div class="bigstat">'+big([wide(e)+'%','call'])+big([wide(b)+'%','without the bounty'])+big([Math.round(100*PKO.need(cost,pot,win))+'%','equity needed'])+'</div><p class="why">'+(X.cv==='they'?'They have you covered, so there is no bounty to win. Play it like a normal tournament.':'The '+PN[X.sh]+' knows you want the bounty and shoves about '+wide(solve(k,X.S,win,0).evShove)+'% here.')+(X.me!=='BB'?' With players still behind you, you need a little more than the equity shown.':'')+'</p>'}
+  else{var Bh=X.cv!=='you'?X.B:0,Bv=X.cv!=='they'?X.B:0;b=b0.evShove;var s=solve(k,X.S,Bh,Bv);e=s.evShove;
+   t='<div class="bigstat">'+big([wide(e)+'%','shove'])+big([wide(b)+'%','without bounties'])+'</div><p class="why">The big blind calls about '+wide(s.evCall[k-1])+'%, compared with '+wide(b0.evCall[k-1])+'% when no bounties are in play.</p>'}
+  $('xt').innerHTML=t;$('xg').innerHTML=grid(e,b,X.kind);
+ }
+ var tm;function later(){clearTimeout(tm);tm=setTimeout(draw,60)}
+ $('xk').onchange=function(){X.kind=this.value;X.cv=X.kind==='call'?'you':'they';range()};$('xs').onchange=function(){X.sh=this.value;range()};if($('xm'))$('xm').onchange=function(){X.me=this.value;draw()};$('xc').onchange=function(){X.cv=this.value;draw()};
+ $('xS').oninput=function(){X.S=+this.value;$('xsv').textContent=X.S+'bb';later()};$('xB').oninput=function(){X.B=+this.value;$('xbv').textContent=X.B+'bb';later()};
+ $('xg').onclick=function(ev){var c=ev.target.closest('.cell');if(c)$('xi').textContent=c.title};
+ draw();
+}
+/* ---------- 3. call or fold ---------- */
+var Q=null;
+function deal(){
+ for(var t=0;t<40;t++){
+  var e=P.pick(EV.slice(0,6)),left=P.pick([100,80,60,50,40,30]),avg=10000/(left/100),bb=P.pick([200,300,400,500,600,800,1000,1200,1500,2000]),S=4+P.rnd(15),chips=S*bb;
+  if(chips>avg*1.6||chips<1500||avg/bb>70)continue;
+  var cover=Math.random()<.75,mine=cover?Math.round(chips*(1.1+Math.random()*1.6)/100)*100:Math.round(chips*(.5+Math.random()*.4)/100)*100,eff=Math.min(S,mine/bb);if(eff<3.5)continue;
+  var head=e[2]*P.pick(left>70?[1,1,1.5]:[1,1,1.5,1.75,2.5,3]),pd=perDollar(e[1],e[2],10000,left/100),B=head/2*pd/bb;if(B>S*1.6)continue;
+  var si=P.pick([1,2,3,4,5,5,6,6]),me=P.pick([7,7,7,6,Math.min(7,si+1)]);if(me<=si)me=7;
+  var k=7-si,j=me-si-1,E2=Math.round(eff*2)/2,B2=Math.round(B*4)/4,ev=solve(k,E2,cover?B2:0,0).evCall[j],b0=solve(k,E2,0,0).evCall[j];
+  var idx=PKO.classes.map(function(_,i){return i}),flip=idx.filter(function(i){return ev[i]>.12&&b0[i]<-.12}),near=idx.filter(function(i){var a=Math.abs(ev[i]);return a>.12&&a<1.6}),L=flip.length&&Math.random()<.45?flip:near;if(!L.length)continue;
+  var i=P.pick(L);Q={e:e,left:left,bb:bb,S:S,chips:chips,mine:mine,cover:cover,head:head,pd:pd,B:B,sh:SEATS[si],me:SEATS[me],ev:ev,b0:b0,i:i,h:PKO.classes[i],c:P.deal(PKO.classes[i],''),eff:E2,a:null};break}
+ draw();
+}
+function money(x){return '$'+x.toFixed(2)}
+function draw(){
+ var q=Q,a=q.a,f=D.pko,v=q.ev[q.i];
+ var h='<div class="spot"><div class="panel"><div class="meta"><span class="pill src">'+esc(q.e[0])+'</span><span class="pill">'+q.left+'% of field left</span><span class="pill">10,000 starting stack</span></div>'+P.felt(q.c,'','Your hand \u00b7 '+q.me)+'<p class="prompt">Big blind '+q.bb.toLocaleString('en')+'. The '+PN[q.sh]+' shoves <b>'+q.chips.toLocaleString('en')+'</b> ('+q.S+'bb) with a <b>'+money(q.head)+'</b> bounty. You have <b>'+q.mine.toLocaleString('en')+'</b> in the '+PN[q.me]+' and it folds to you.</p><div class="acts" id="acts">'+['Fold','Call'].map(function(x,j){return '<button type="button" data-j="'+j+'" style="--c:'+(j?'var(--ok)':'var(--dim)')+'"'+(a?' disabled'+(a.j===j?' class="pick"':''):'')+'>'+x+'<kbd>'+(j+1)+'</kbd></button>'}).join('')+'</div></div><div class="panel">';
+ if(a){h+='<div class="grade"><span class="badge '+a.g[0]+'">'+a.g[1]+'</span><p>Calling is '+(v>=0?'+':'\u2212')+Math.abs(v).toFixed(2)+'bb compared with folding.</p></div><p class="why">'+(q.cover?'You cover, so a knockout pays '+money(q.head/2)+'. That is about '+(Math.round(q.head/2*q.pd/100)*100).toLocaleString('en')+' chips, or <b>'+r1(q.B)+'bb</b>.'+(v>0&&q.b0[q.i]<=0?' Without it, '+q.h+' would be a fold.':v>0?' '+q.h+' would be a call even without it.':' Not enough for '+q.h+'.'):'They have you covered, so you can\u2019t win the bounty. Play it like a normal tournament.')+' Call about '+wide(q.ev)+'% here'+(q.cover?', '+wide(q.b0)+'% without the bounty':'')+'.</p><div class="nav" style="margin:0 0 14px"><button class="btn pri" id="next" type="button">Next hand &rarr;</button></div>'+grid(q.ev,q.cover?q.b0:null,'call',q.h)}
+ else h+='<div class="placeholder">Work out what the bounty is worth, then decide.</div>';
+ V.innerHTML=h+'</div></div><div class="bigstat" style="margin-top:16px">'+big([f.n,'hands'])+big([(f.n?Math.round(100*f.ok/f.n):0)+'%','right'])+big([(f.n?(100*f.loss/f.n).toFixed(1):'0.0')+'bb','lost per 100 hands'])+'</div><p class="small">'+NOTE+'</p>';
+ if($('next'))$('next').onclick=deal;
+}
+function ans(j){if(!Q||Q.a||j>1)return;var v=Q.ev[Q.i],ok=(v>0)===(j===1),loss=ok?0:Math.abs(v);Q.a={j:j,g:ok?['best','Right']:loss<.3?['inacc','Small mistake']:['mist','Mistake']};D.pko.n++;if(ok)D.pko.ok++;D.pko.loss+=loss;P.count(ok);draw()}
+V.addEventListener('click',function(e){var b=e.target.closest('#acts button');if(b&&!b.disabled)ans(+b.dataset.j)});
+addEventListener('keydown',function(e){if(e.target.closest('input,select,textarea,.sh-pal')||e.ctrlKey||e.metaKey||e.altKey||mode!=='drill')return;if(e.key==='1'||e.key==='2')ans(+e.key-1);else if(e.key==='Enter'&&$('next')&&!e.target.closest('button,a')){e.preventDefault();$('next').click()}});
+/* ---------- routing ---------- */
+var MODES=[['value','Bounty calculator'],['range','Range builder'],['drill','Call or fold']],mode='value';
+function route(){mode=location.hash.slice(1);if(!MODES.some(function(x){return x[0]===mode}))mode='value';P.modes($('modes'),MODES,mode);if(mode==='value')value();else if(mode==='range')range();else deal()}
+var css=document.createElement('style');css.textContent='.bf{display:grid;gap:14px}.bf2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bf2[hidden]{display:none}.bf label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600;color:var(--dim)}.bf label b{color:var(--ink)}.bf label:has(input[type=range]){display:block}.bf input[type=number],.bf select{width:100%;min-height:44px;padding:8px 12px;font:500 16px Barlow,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px}.bf .tick{flex-direction:row;align-items:center;gap:8px;min-height:32px}.bf .tick input{width:18px;height:18px;accent-color:var(--acc)}#xt{margin-top:16px}';document.head.appendChild(css);
+fetch('pko-eq.json').then(function(r){return r.json()}).then(function(j){PKO.init(j);addEventListener('hashchange',route);route()}).catch(function(e){console.error(e);P.fail(V)});
+})();
+
+</script>
+</body>
+</html>

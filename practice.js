@@ -12,7 +12,7 @@ var ALL=[];for(var r=0;r<13;r++)for(var c=0;c<13;c++)ALL.push(handAt(r,c));
 function top(v){return Math.max.apply(null,v)}
 /* storage */
 var D;try{D=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-D=Object.assign({n:0,ok:0,topic:{},miss:[],speed:0,paint:{},surv:0,hands:0,sf:{n:0,ok:0,loss:0},guess:{n:0,err:0}},D||{});
+D=Object.assign({n:0,ok:0,topic:{},miss:[],speed:0,paint:{},surv:0,hands:0,sf:{n:0,ok:0,loss:0},pko:{n:0,ok:0,loss:0},guess:{n:0,err:0}},D||{});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
 function count(ok){D.n++;if(ok)D.ok++;save()}
 /* cards */
