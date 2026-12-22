@@ -72,7 +72,7 @@ function simPage(){
  V.onchange=function(e){var k=e.target.dataset.k,f=e.target.dataset.f;if(!k)return;var x=ST[k];keep();
   if(f==='on'){x.on=[].map.call(V.querySelectorAll('input[type=checkbox][data-k='+k+']:checked'),function(c){return +c.value})}
   else if(f==='t'){x.t=e.target.value;return}
-  else{x[f]=e.target.value;if(f==='id'||f==='m'){x.on=null;if(f==='id'){var s=P.byId[x.id];ST.board=s.b||''}}}
+  else{var was=P.byId[x.id];x[f]=e.target.value;if(f==='id'||f==='m'){x.on=null;if(f==='id'){var s=P.byId[x.id];if(s.b)ST.board=s.b;else if(was&&ST.board===was.b)ST.board=''}}}
   simPage()};
  $('run').onclick=run;['bd','pot','bet'].forEach(function(i){$(i).onkeydown=function(e){if(e.key==='Enter')run()}});
 }

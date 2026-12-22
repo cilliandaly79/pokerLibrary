@@ -35,7 +35,7 @@ function ring(p){if(p==null)return '';var a=Math.round(p*100);return '<span clas
 
 function isActive(u){var b=u.split('#')[0];return b===page&&(u.indexOf('#')<0||location.hash===u.slice(u.indexOf('#')))}
 function linkHTML(it){
-  var on=it.u.split('#')[0]===page&&(it.u.indexOf('#')<0?!NAV.some(function(g){return g.items.some(function(x){return x!==it&&x.u.split('#')[0]===page&&x.u.indexOf('#')>0&&isActive(x.u)})}):isActive(it.u));
+  var on=it.u.split('#')[0]===page&&(it.u.indexOf('#')<0?!all.some(function(x){return x!==it&&x.u.split('#')[0]===page&&x.u.indexOf('#')>0&&isActive(x.u)}):isActive(it.u));
   return '<a class="sh-link'+(on?' on':'')+'" href="'+it.u+'"'+(on?' aria-current="page"':'')+'>'+(it.i?svg(it.i):'<span class="sh-dot"></span>')+'<span class="sh-t">'+esc(it.t)+'</span>'+ring(quizPct(it))+'</a>'+(on&&it.sub?'<div class="sh-sub" id="sh-sub"></div>':'');
 }
 function build(){
@@ -113,7 +113,7 @@ function trackLast(){
   if(page==='index.html')return;
   var it=null;all.forEach(function(x){if(x.u.split('#')[0]===page&&(!it||isActive(x.u)))it=x});
   if(!it)return;
-  set('pokerLast',{u:page+(location.hash&&/^#(charts|leaks|notes|trainer|l\d|calc|drill|mix|paint|speed|review|quiz-\w+|hand|survival|short|shortcharts|sim|guess)$/.test(location.hash)?location.hash:''),t:it.t,at:Date.now()});
+  set('pokerLast',{u:page+(location.hash&&/^#(charts|leaks|notes|trainer|l\d|calc|drill|mix|paint|speed|review|quiz-\w+|hand|survival|short|shortcharts|sim|guess|value|range|bubble)$/.test(location.hash)?location.hash:''),t:it.t,at:Date.now()});
 }
 trackLast();
 
@@ -165,7 +165,7 @@ var kind='';
 var KINDS=[['lesson','Lessons'],['game','Games and sims'],['drill','Preflop drills'],['post','Postflop spots'],['chart','Charts']];
 function chips(){d.getElementById('sh-chips').innerHTML=KINDS.map(function(k){return '<button type="button" data-k="'+k[0]+'" aria-pressed="'+(kind===k[0])+'">'+k[1]+'</button>'}).join('')}
 function closeSearch(){if(pal){pal.classList.remove('on');root.classList.remove('sh-modal')}}
-function go(u){closeSearch();var b=u.split('#')[0];if(b===page){location.hash=u.slice(u.indexOf('#'));}else location.href=u}
+function go(u){closeSearch();var b=u.split('#')[0];if(b===page){if(u.indexOf('#')<0){if(location.hash)history.pushState(null,'',location.pathname);scrollTo(0,0)}else location.hash=u.slice(u.indexOf('#'))}else location.href=u}
 function norm(s){return s.toLowerCase().replace(/[♠♥♦♣]/g,' ').replace(/[^a-z0-9%+ ]+/g,' ')}
 function run(){
   if(!IDX)return;

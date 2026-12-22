@@ -136,9 +136,9 @@ var G={
  },
  plan:function(L){
   L=L.filter(function(s){return s.src==='post'});if(!L.length)return null;
-  var s=P.pick(L),v=s.a.map(function(_,i){return P.share(s,function(x){return x[i]})}),t=P.top(v),i=v.indexOf(t);
+  var s=P.pick(L),v=s.tot||s.a.map(function(_,i){return P.share(s,function(x){return x[i]})}),t=P.top(v),i=v.indexOf(t);
   if(v.some(function(x,j){return j!==i&&x>t-18}))return null;
-  return{topic:s.co,q:pr(s)+' Think of your <b>whole range</b>. What does it do most?',b:s.b,opts:s.l.slice(),a:i,why:'Across the range: '+s.l.map(function(l,j){return[l,Math.round(v[j])]}).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}).map(function(x){return x[0]+' '+x[1]+'%'}).join(', ')+'. Chart readings are within a few percent.',sid:s.id};
+  return{topic:s.co,q:pr(s)+' Think of your <b>whole range</b>. What does it do most?',b:s.b,opts:s.l.slice(),a:i,why:'Across the range: '+s.l.map(function(l,j){return[l,Math.round(v[j])]}).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}).map(function(x){return x[0]+' '+x[1]+'%'}).join(', ')+'.',sid:s.id};
  }
 };
 function pr(s){return (s.src==='pre'?s.st+'bb deep. ':'')+(/^gto/.test(s.id)?'Solver version, limps allowed. ':'')+esc(s.p)}

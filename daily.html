@@ -129,8 +129,20 @@ function suits(h,board,r){
 }
 function card(x){var s=x[1];return '<div class="c '+(s==='c'?'c_':s)+'"><b>'+(x[0]==='T'?'10':x[0])+'</b><i>'+SUIT[s]+'</i></div>'}
 function grade(v,i){var f=v[i],m=top(v);if(f>=m-.5||f>=60)return['best',1,'Best'];if(f>=15)return['cor',.75,'Correct'];if(f>=1)return['inacc',.25,'Inaccuracy'];return['mist',0,'Mistake']}
+var GN={best:'Best',cor:'Correct',inacc:'Inaccuracy',mist:'Mistake'};
 var GT={best:'The solver\u2019s top choice with this hand.',cor:'A fine part of a mixed strategy.',inacc:'The solver does this only rarely here.',mist:'The solver never does this with this hand.'};
 
+/* keep the day's spots with the day's answers, so a site update mid-day can't pair an answer with another spot */
+function daySet(){
+  var fresh=pickSet(today),r=rec0(),by={};SP.forEach(function(s){by[s.id]=s});
+  var kept=r.set||r.ans.map(function(a){return a&&a.id?[a.id,a.h,.5]:null}),out=fresh.map(function(x,i){
+    var k=kept[i],s=k&&by[k[0]],a=r.ans[i];
+    if(s&&s.h[k[1]]&&!(a&&a.a>=s.a.length))return{s:s,h:k[1],r:k[2]};
+    if(a&&!r.done)r.ans[i]=null;
+    return x;
+  });
+  r.set=out.map(function(x){return[x.s.id,x.h,x.r]});save();return out;
+}
 function rec0(){if(practice)return rec;var d=D.days[today]||(D.days[today]={ans:[]});return d}
 function steps(){
   var r=rec0();$('steps').innerHTML=set.map(function(x,i){var a=r.ans[i];return '<button type="button" data-i="'+i+'" class="'+(a?a.g:'')+'" aria-label="Spot '+(i+1)+'"'+(i===cur?' aria-current="true"':'')+'></button>'}).join('');
@@ -168,10 +180,10 @@ function answer(j){
 }
 function streak(){var n=0,dt=new Date();if(!(D.days[dkey(dt)]&&D.days[dkey(dt)].done))dt.setDate(dt.getDate()-1);while(D.days[dkey(dt)]&&D.days[dkey(dt)].done){n++;dt.setDate(dt.getDate()-1)}return n}
 function summary(){
-  cur=-1;steps();var r=rec0(),best=r.ans.filter(function(a){return a.g==='best'}).length;
+  cur=-1;steps();var r=rec0(),best=r.ans.filter(function(a){return a&&a.g==='best'}).length;
   var h='<div class="sumtop"><div><b>'+Math.round(r.score||0)+'%</b><span>score</span></div><div><b>'+best+'/'+set.length+'</b><span>best moves</span></div>'+(practice?'':'<div><b>'+streak()+'</b><span>day streak</span></div>')+'</div>';
   h+='<div class="panel"><h2>'+(practice?'Practice set done':'Done for today')+'</h2><p class="small" style="margin:0 0 6px">'+(practice?'These don\u2019t count toward your streak.':'New spots tomorrow. Tap any spot to review it.')+'</p>';
-  set.forEach(function(x,i){var a=r.ans[i];h+='<div class="sr"><span class="badge '+a.g+'">'+grade(x.s.h[x.h],a.a)[2]+'</span><span class="n">'+esc(x.s.t)+'<small>'+x.h+' · you chose '+esc(x.s.l[a.a])+'</small></span><a href="#" data-rev="'+i+'">Review</a></div>'});
+  set.forEach(function(x,i){var a=r.ans[i];if(!a||(a.id&&a.id!==x.s.id))return;h+='<div class="sr"><span class="badge '+a.g+'">'+GN[a.g]+'</span><span class="n">'+esc(x.s.t)+'<small>'+x.h+' · you chose '+esc(x.s.l[a.a])+'</small></span><a href="#" data-rev="'+i+'">Review</a></div>'});
   h+='<div class="nav"><button class="btn pri" type="button" id="more">Practice 5 more</button><a class="btn" href="index.html">Home</a></div></div>';
   $('view').innerHTML=h;
   $('more').onclick=function(){practice=true;$('pmode').hidden=false;rec={ans:[]};set=pickSet(today+'#'+Math.random());show(0)};
@@ -184,7 +196,7 @@ addEventListener('keydown',function(e){
   else if(e.key==='Enter'&&$('next')){e.preventDefault();$('next').click()}
 });
 fetch('spots.json').then(function(r){return r.json()}).then(function(j){
-  SP=j;set=pickSet(today);var r=rec0();
+  SP=j;set=daySet();var r=rec0();
   if(r.done)summary();else show(nextOpen(-1)<set.length?nextOpen(-1):0);
 }).catch(function(){$('view').innerHTML='<div class="panel placeholder">Could not load the spots. Check your connection and reload.</div>'});
 })();
