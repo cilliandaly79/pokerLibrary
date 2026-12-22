@@ -132,7 +132,8 @@ footer a{color:inherit}
   <div class="ideas">
     <div class="idea"><b>Half now, half on your head</b><p>Bust a player and you get half their bounty in cash. The other half is added to your own bounty, for whoever busts you.</p></div>
     <div class="idea"><b>No cover, no bounty</b><p>You only win it if your stack is at least as big as theirs and you win the pot. If they have even one chip more, they survive and you get nothing extra.</p></div>
-    <div class="idea"><b>Count the cash half</b><p>A $3 bounty pays you $1.50. The half that lands on your own head has some value too, but it is hard to collect, so leave it out of quick maths.</p></div>
+    <div class="idea"><b>What the tag shows on GGPoker</b><p>Only the cash half. A $0.25 tag pays you $0.25, and another $0.25 you don't see goes onto your own bounty. Some other sites show the full amount, which you then halve.</p></div>
+    <div class="idea"><b>Count the cash half</b><p>A full $3 bounty pays you $1.50. The half that lands on your own head has some value too, but it is hard to collect, so leave it out of quick maths.</p></div>
     <div class="idea"><b>Wheels and mystery bounties</b><p>Ocean KO spins a multiplier that averages 1x, so play it like a normal PKO. Mystery bounties usually start at the money. Before that there is nothing to win.</p></div>
   </div>
   <div class="quiz" data-quiz="l1"></div>
@@ -318,7 +319,8 @@ document.querySelectorAll('.cmap').forEach(function(box){
 /* quizzes */
 var Q={
  l1:[
-  ['You bust a player with a $6 bounty in a PKO. What lands in your balance right away?',['$6','$3','Nothing until you win'],1,'Half is cash now. The other $3 is added to the bounty on your own head.'],
+  ['On GGPoker you bust a player whose tag says $0.25. What do you get in cash?',['$0.12','$0.25','$0.50'],1,'GGPoker tags already show the cash half. Another $0.25 is added to your own bounty.'],
+  ['You bust a player with a full bounty of $6 in a PKO. What lands in your balance right away?',['$6','$3','Nothing until you win'],1,'Half is cash now. The other $3 is added to the bounty on your own head.'],
   ['A player shoves 9bb. You have 7bb and win the all-in. Do you get the bounty?',['Yes','No'],1,'They had more chips, so they still have 2bb left. No knockout, no bounty.']
  ],
  l2:[
