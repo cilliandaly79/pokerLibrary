@@ -117,12 +117,12 @@ footer a{color:inherit}
   <div class="top"><a class="home" href="./">&larr; All training</a><button class="theme" id="themeBtn" type="button">Dark</button></div>
   <p class="kicker">Tournament lessons</p>
   <h1>Bounty tournaments</h1>
-  <p class="lede">In a progressive knockout (PKO), busting someone pays you on the spot. Turn that money into big blinds, add it to the pot, and many folds become calls. Six short lessons, with new ranges for each spot.</p>
+  <p class="lede">In a progressive knockout (PKO), busting someone pays you on the spot. Turn that money into big blinds, add it to the pot, and many folds become calls. Seven short lessons, with new ranges for each spot.</p>
   <div class="cta"><a class="btn main" href="preflop.html#drill-pko">Drill the charts &rarr;</a><a class="btn" href="bounty.html#value">Bounty calculator</a><a class="btn" href="bounty.html#range">Range builder</a></div>
 </div></header>
 
 <nav class="lnav" aria-label="Lessons"><div class="wrap">
-  <a href="#l1">1 &middot; How bounties pay</a><a href="#l2">2 &middot; Worth in bb</a><a href="#l3">3 &middot; Calling all-ins</a><a href="#l4">4 &middot; Shoving</a><a href="#l5">5 &middot; Opens and postflop</a><a href="#l6">6 &middot; ICM</a>
+  <a href="#l1">1 &middot; How bounties pay</a><a href="#l2">2 &middot; Worth in bb</a><a href="#l3">3 &middot; Calling all-ins</a><a href="#l4">4 &middot; Shoving</a><a href="#l5">5 &middot; Opens and postflop</a><a href="#l6">6 &middot; ICM</a><a href="#l7">7 &middot; Bubble</a>
 </div></nav>
 
 <main>
@@ -218,9 +218,38 @@ footer a{color:inherit}
     <div class="idea"><b>Early: bounties win</b><p>Far from the money, a stack that covers can call with less equity than the pot odds alone allow.</p></div>
     <div class="idea"><b>Bubble: they pull against each other</b><p>With eight equal 30bb stacks near the bubble, calling for your tournament takes about 64% equity normally and about 55% in a PKO. Still more than half.</p></div>
     <div class="idea"><b>Final table: pay jumps win</b><p>One published small blind range against a 12bb shove: 39% early in a PKO, 8% at the final table. Without bounties the final table range was 5%.</p></div>
-    <div class="idea warn"><b>Using these charts on a bubble</b><p>All the charts here ignore pay jumps. Use them early and in the middle. Near the money, tighten up unless you cover by a lot. More in the <a href="icm.html">ICM lessons</a>.</p></div>
+    <div class="idea warn"><b>Using these charts on a bubble</b><p>All the charts here ignore pay jumps. Use them early and in the middle. Near the money, see the next lesson. More in the <a href="icm.html">ICM lessons</a>.</p></div>
   </div>
   <div class="quiz" data-quiz="l6"></div>
+</div></section>
+<section class="lesson" id="l7"><div class="wrap">
+  <span class="lnum">Lesson 7</span>
+  <h2>Bubble: bounty or min cash?</h2>
+  <p>You are close to the money. A shorter stack shoves, you cover, and there is a bounty to win. Lose and you might miss the money. Ask two questions, in this order.</p>
+  <div class="ideas">
+    <div class="idea"><b>1. If I lose, do I still cash?</b><p>If you keep a healthy stack, the bounty is close to a free extra. If you are left with 2bb, you are putting your min cash on the line.</p></div>
+    <div class="idea"><b>2. Is the bounty as big as a min cash?</b><p>When losing cripples you, a bounty about the size of a min cash roughly cancels the bubble. Call like a normal hand with no bounty. Half that size: tighter. Twice that size: wider.</p></div>
+  </div>
+  <h3>Equity you need to call</h3>
+  <div class="ptw"><table class="pt">
+    <tr><th>Min cash $2.50, 28 left, 27 paid</th><th>No bounty</th><th>$1</th><th>$2</th><th>$4</th></tr>
+    <tr><td>You 20bb, they shove 18bb (cripples you)</td><td>51%</td><td>47%</td><td>44%</td><td>39%</td></tr>
+    <tr><td>You 40bb, they shove 12bb (you're fine)</td><td>45%</td><td>39%</td><td>35%</td><td>29%</td></tr>
+    <tr><td>You 12bb, they have 20bb (they cover you)</td><td>57%</td><td>57%</td><td>57%</td><td>57%</td></tr>
+  </table></div>
+  <p class="fine">The bounty is the cash you win, as shown on a GGPoker tag. In normal chips the first two rows need 45% and 43%.</p>
+  <h3>Rules of thumb</h3>
+  <div class="ideas">
+    <div class="idea"><b>Losing cripples you</b><p>With a $2 bounty against an average shove: pairs, good aces and strong broadways. Fold the hands you would only play for the bounty.</p></div>
+    <div class="idea"><b>You cover them twice over</b><p>Go after it. Around 35% equity is enough for a $2 bounty here, so most kings and many suited hands can call a wide shove.</p></div>
+    <div class="idea"><b>They cover you</b><p>No bounty, and losing pays nothing. You need well over half the equity. Fold a lot.</p></div>
+    <div class="idea"><b>You have 5bb or less</b><p>Take the good price. With no other short stacks, folding only gets you to the money about 60% of the time here.</p></div>
+    <div class="idea"><b>Count the tiny stacks</b><p>Left with 2bb, you still cash about 78% of the time with four other tiny stacks in the field, and about 34% with none. More of them makes losing hurt less.</p></div>
+    <div class="idea"><b>Shove first when you cover</b><p>They are the ones scared of missing the money, so they fold a lot. When they do call, you still have a shot at the bounty.</p></div>
+  </div>
+  <div class="cta"><a class="btn main" href="bounty.html#bubble">Play the bubble drill &rarr;</a></div>
+  <p class="fine">Worked out with ICM for a 200-entry event, plus a share of the bounties still to be won. ICM ignores that the blinds are about to reach you, so lean a little tighter when losing leaves you 2bb.</p>
+  <div class="quiz" data-quiz="l7"></div>
 </div></section>
 <div class="sh-more"><div><b>Lock it in</b><span>Fresh questions on this topic every time you play.</span></div><a href="quizzes.html#quiz-pko">Quiz me on this &rarr;</a></div>
 </main>
@@ -344,6 +373,11 @@ var Q={
  l6:[
   ['Where are the charts in this section most accurate?',['Early and middle stages','On the bubble','At the final table'],0,'They leave out pay jumps, which matter most late.'],
   ['Final table, 12bb shove, you cover in the small blind. Compared with early in the PKO, call...',['Just as wide','Much tighter'],1,'In the published example the range fell from 39% to 8%.']
+ ],
+ l7:[
+  ['Bubble, $2.50 min cash. You have 20bb, a player shoves 18bb with $2 on their tag. How do you call?',['Any two cards','Like a normal hand with no bounty','Only aces and kings'],1,'You need about 44%. The bounty and the bubble roughly cancel out.'],
+  ['Same bubble and bounty, but you have 40bb and they shove 12bb.',['Tighter','Wider'],1,'You still have 28bb if you lose, so you need only about 35%.'],
+  ['They shove 20bb, you have 12bb. The tag says $4. What is the bounty worth to you?',['$4','$0'],1,'They cover you. You can\u2019t knock them out, and losing pays nothing.']
  ]
 };
 var QK='pkoQuiz.v1',done={},DRILL='preflop.html#drill-pko';
